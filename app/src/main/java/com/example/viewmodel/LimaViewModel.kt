@@ -19,6 +19,7 @@ import com.example.model.CommandPlan
 import com.example.model.DeviceTelemetry
 import com.example.model.InstalledAppInfo
 import com.example.model.LimaSettings
+import com.example.model.LimaThemePreset
 import com.example.model.PendingConfirmation
 import com.example.model.VoiceLanguage
 import com.example.voice.VoiceAndTtsManager
@@ -256,7 +257,8 @@ class LimaViewModel(application: Application) : AndroidViewModel(application) {
                     recentHistory = recentHistory,
                     memories = activeMemories,
                     preferredLanguage = settings.value.voiceLanguage,
-                    accessibilityEnabled = deviceController.isAccessibilityServiceEnabled()
+                    accessibilityEnabled = deviceController.isAccessibilityServiceEnabled(),
+                    customApiKey = settings.value.customGeminiApiKey
                 )
 
                 // Save memory if requested by user and memory is enabled
@@ -376,7 +378,8 @@ class LimaViewModel(application: Application) : AndroidViewModel(application) {
                     userInput = trimmed,
                     recentHistory = recentHistory,
                     memories = activeMemories,
-                    preferredLanguage = settings.value.voiceLanguage
+                    preferredLanguage = settings.value.voiceLanguage,
+                    customApiKey = settings.value.customGeminiApiKey
                 ).collect { accumulated ->
                     buffer.clear()
                     buffer.append(accumulated)
@@ -594,6 +597,22 @@ class LimaViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setMemoryEnabled(enabled: Boolean) = viewModelScope.launch {
         settingsStore.setMemoryEnabled(enabled)
+    }
+
+    fun setThemePreset(preset: LimaThemePreset) = viewModelScope.launch {
+        settingsStore.setThemePreset(preset)
+        _statusLine.value = "Theme switched to ${preset.displayName}"
+    }
+
+    fun cycleThemePreset() {
+        val entries = LimaThemePreset.entries
+        val nextIndex = (entries.indexOf(settings.value.themePreset) + 1) % entries.size
+        setThemePreset(entries[nextIndex])
+    }
+
+    fun setCustomGeminiApiKey(apiKey: String) = viewModelScope.launch {
+        settingsStore.setCustomGeminiApiKey(apiKey)
+        _statusLine.value = if (apiKey.isBlank()) "Cleared custom Gemini key" else "Saved custom Gemini key"
     }
 
     fun addMemory(category: String, content: String) = viewModelScope.launch {

@@ -46,17 +46,10 @@ import com.example.model.LimaSettings
 import com.example.model.VoiceLanguage
 import com.example.ui.components.HudGlassCard
 import com.example.ui.components.VoiceWaveformBar
-import com.example.ui.theme.DeepSpace
-import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmergencyRed
-import com.example.ui.theme.HoloPanel
-import com.example.ui.theme.MatrixGreen
+import com.example.ui.theme.LimaThemeColors
 import com.example.ui.theme.MutedSlate
-import com.example.ui.theme.NeonCyan
-import com.example.ui.theme.NeonPink
-import com.example.ui.theme.NeonPurple
 import com.example.ui.theme.StarlightWhite
-import com.example.ui.theme.VoidBlack
 
 @Composable
 fun VoiceAssistantScreen(
@@ -76,10 +69,12 @@ fun VoiceAssistantScreen(
     onToggleWakeWord: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val palette = LimaThemeColors.current
+
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(VoidBlack, DeepSpace, VoidBlack)))
+            .background(Brush.verticalGradient(listOf(palette.voidBg, palette.deepSurface, palette.voidBg)))
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -87,7 +82,7 @@ fun VoiceAssistantScreen(
         Text(
             text = "MULTILINGUAL VOICE CORE",
             style = MaterialTheme.typography.headlineLarge,
-            color = NeonCyan
+            color = palette.primaryGlow
         )
         Text(
             text = "Speak naturally in Bengali (বাংলা), Hindi (हिन्दी), or English. Microphone is active only when visibly engaged.",
@@ -97,7 +92,7 @@ fun VoiceAssistantScreen(
 
         // Live Microphone Indicator Banner
         HudGlassCard(
-            borderColor = if (isListening) NeonPink else NeonCyan
+            borderColor = if (isListening) palette.tertiaryAccent else palette.primaryGlow
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -109,19 +104,19 @@ fun VoiceAssistantScreen(
                         modifier = Modifier
                             .size(12.dp)
                             .clip(CircleShape)
-                            .background(if (isListening) NeonPink else MutedSlate)
+                            .background(if (isListening) palette.tertiaryAccent else MutedSlate)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (isListening) "MICROPHONE LIVE — LISTENING" else "MICROPHONE STANDBY",
                         style = MaterialTheme.typography.labelLarge,
-                        color = if (isListening) NeonPink else StarlightWhite
+                        color = if (isListening) palette.tertiaryAccent else StarlightWhite
                     )
                 }
                 Text(
                     text = settings.voiceLanguage.nativeLabel,
                     style = MaterialTheme.typography.labelMedium,
-                    color = NeonCyan
+                    color = palette.primaryGlow
                 )
             }
 
@@ -152,8 +147,8 @@ fun VoiceAssistantScreen(
                 Button(
                     onClick = onStartOrStopListening,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isListening) NeonPink else NeonCyan,
-                        contentColor = VoidBlack
+                        containerColor = if (isListening) palette.tertiaryAccent else palette.primaryGlow,
+                        contentColor = palette.voidBg
                     ),
                     modifier = Modifier
                         .weight(1f)
@@ -194,11 +189,11 @@ fun VoiceAssistantScreen(
         }
 
         // Language Selection
-        HudGlassCard(borderColor = ElectricBlue) {
+        HudGlassCard(borderColor = palette.electricAccent) {
             Text(
                 text = "VOICE LANGUAGE",
                 style = MaterialTheme.typography.labelLarge,
-                color = NeonCyan
+                color = palette.primaryGlow
             )
             Spacer(modifier = Modifier.height(8.dp))
             Row(
@@ -217,9 +212,9 @@ fun VoiceAssistantScreen(
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = NeonCyan.copy(alpha = 0.25f),
-                            selectedLabelColor = NeonCyan,
-                            containerColor = HoloPanel
+                            selectedContainerColor = palette.primaryGlow.copy(alpha = 0.25f),
+                            selectedLabelColor = palette.primaryGlow,
+                            containerColor = palette.panelBg
                         ),
                         modifier = Modifier.weight(1f)
                     )
@@ -230,7 +225,7 @@ fun VoiceAssistantScreen(
                 Icon(
                     imageVector = Icons.Filled.RecordVoiceOver,
                     contentDescription = null,
-                    tint = if (bengaliVoiceAvailable) MatrixGreen else NeonPurple,
+                    tint = if (bengaliVoiceAvailable) palette.successGlow else palette.secondaryGlow,
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
@@ -247,7 +242,7 @@ fun VoiceAssistantScreen(
         }
 
         // Continuous Mode & Wake Word
-        HudGlassCard(borderColor = NeonPurple) {
+        HudGlassCard(borderColor = palette.secondaryGlow) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -300,19 +295,19 @@ fun VoiceAssistantScreen(
         }
 
         // Recent Voice Transcript History
-        HudGlassCard(borderColor = HoloPanel) {
+        HudGlassCard(borderColor = palette.border) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Filled.GraphicEq,
                     contentDescription = null,
-                    tint = NeonCyan,
+                    tint = palette.primaryGlow,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = "RECENT VOICE EXCHANGES",
                     style = MaterialTheme.typography.labelLarge,
-                    color = NeonCyan
+                    color = palette.primaryGlow
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -327,7 +322,7 @@ fun VoiceAssistantScreen(
                     Text(
                         text = "${if (msg.isUser) "YOU" else "LIMA"}: ${msg.text}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (msg.isUser) NeonCyan else StarlightWhite,
+                        color = if (msg.isUser) palette.primaryGlow else StarlightWhite,
                         modifier = Modifier.padding(vertical = 3.dp)
                     )
                 }

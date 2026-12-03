@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.BatteryStd
 import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Warning
@@ -27,6 +29,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -44,33 +47,26 @@ import androidx.compose.ui.unit.dp
 import com.example.model.AssistantMood
 import com.example.model.DeviceTelemetry
 import com.example.model.PendingConfirmation
-import com.example.ui.theme.DeepSpace
-import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmergencyRed
-import com.example.ui.theme.HoloBorder
-import com.example.ui.theme.HoloPanel
-import com.example.ui.theme.MatrixGreen
-import com.example.ui.theme.NeonCyan
-import com.example.ui.theme.NeonPink
-import com.example.ui.theme.NeonPurple
+import com.example.ui.theme.LimaThemeColors
 import com.example.ui.theme.StarlightWhite
-import com.example.ui.theme.VoidBlack
 
 @Composable
 fun HudGlassCard(
     modifier: Modifier = Modifier,
-    borderColor: Color = HoloBorder,
+    borderColor: Color = LimaThemeColors.current.border,
     contentPadding: PaddingValues = PaddingValues(14.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val palette = LimaThemeColors.current
     Surface(
-        modifier = modifier,
+        modifier = modifier.animateContentSize(),
         shape = RoundedCornerShape(18.dp),
-        color = HoloPanel.copy(alpha = 0.78f),
+        color = palette.panelBg.copy(alpha = 0.78f),
         border = BorderStroke(
             width = 1.dp,
             brush = Brush.linearGradient(
-                listOf(borderColor.copy(alpha = 0.85f), NeonPurple.copy(alpha = 0.45f))
+                listOf(borderColor.copy(alpha = 0.85f), palette.secondaryGlow.copy(alpha = 0.45f))
             )
         ),
         tonalElevation = 4.dp
@@ -85,22 +81,24 @@ fun LimaTopHudBar(
     telemetry: DeviceTelemetry,
     clockTime: String,
     isEmergencyStopped: Boolean,
+    onCycleTheme: () -> Unit,
     onEmergencyStop: () -> Unit,
     onResumeSystem: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val palette = LimaThemeColors.current
     val moodColor = when (mood) {
-        AssistantMood.IDLE -> NeonCyan
-        AssistantMood.LISTENING -> MatrixGreen
-        AssistantMood.THINKING -> NeonPurple
-        AssistantMood.SPEAKING -> NeonPink
+        AssistantMood.IDLE -> palette.primaryGlow
+        AssistantMood.LISTENING -> palette.successGlow
+        AssistantMood.THINKING -> palette.secondaryGlow
+        AssistantMood.SPEAKING -> palette.tertiaryAccent
         AssistantMood.EMERGENCY_STOPPED -> EmergencyRed
     }
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = DeepSpace.copy(alpha = 0.92f),
-        border = BorderStroke(1.dp, HoloBorder.copy(alpha = 0.6f))
+        color = palette.deepSurface.copy(alpha = 0.94f),
+        border = BorderStroke(1.dp, palette.border.copy(alpha = 0.6f))
     ) {
         Row(
             modifier = Modifier
@@ -139,21 +137,37 @@ fun LimaTopHudBar(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                // Live Battery Pill
+                IconButton(
+                    onClick = onCycleTheme,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(palette.panelBg)
+                        .border(1.dp, palette.primaryGlow.copy(alpha = 0.55f), CircleShape)
+                        .testTag("cycle_theme_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Palette,
+                        contentDescription = "Switch HUD theme",
+                        tint = palette.primaryGlow,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
-                        .background(HoloPanel)
-                        .border(1.dp, ElectricBlue.copy(alpha = 0.45f), RoundedCornerShape(50))
+                        .background(palette.panelBg)
+                        .border(1.dp, palette.electricAccent.copy(alpha = 0.45f), RoundedCornerShape(50))
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
                     Icon(
                         imageVector = if (telemetry.isCharging) Icons.Filled.BatteryChargingFull else Icons.Filled.BatteryStd,
                         contentDescription = "Battery level ${telemetry.batteryPercent}%",
-                        tint = if (telemetry.batteryPercent <= 20) EmergencyRed else MatrixGreen,
+                        tint = if (telemetry.batteryPercent <= 20) EmergencyRed else palette.successGlow,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(3.dp))
@@ -164,13 +178,12 @@ fun LimaTopHudBar(
                     )
                 }
 
-                // Emergency Stop / Resume Action
                 if (isEmergencyStopped) {
                     Button(
                         onClick = onResumeSystem,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MatrixGreen,
-                            contentColor = VoidBlack
+                            containerColor = palette.successGlow,
+                            contentColor = palette.voidBg
                         ),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         modifier = Modifier.testTag("resume_system_button")
@@ -181,10 +194,7 @@ fun LimaTopHudBar(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "RESUME",
-                            style = MaterialTheme.typography.labelLarge
-                        )
+                        Text("RESUME", style = MaterialTheme.typography.labelLarge)
                     }
                 } else {
                     Button(
@@ -202,10 +212,7 @@ fun LimaTopHudBar(
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "STOP",
-                            style = MaterialTheme.typography.labelLarge
-                        )
+                        Text("STOP", style = MaterialTheme.typography.labelLarge)
                     }
                 }
             }
@@ -219,16 +226,17 @@ fun SensitiveActionDialog(
     onConfirm: () -> Unit,
     onCancel: () -> Unit
 ) {
+    val palette = LimaThemeColors.current
     AlertDialog(
         onDismissRequest = onCancel,
-        containerColor = DeepSpace,
+        containerColor = palette.deepSurface,
         titleContentColor = StarlightWhite,
         textContentColor = StarlightWhite,
         icon = {
             Icon(
                 imageVector = Icons.Filled.Security,
                 contentDescription = "Security Confirmation",
-                tint = NeonPink,
+                tint = palette.tertiaryAccent,
                 modifier = Modifier.size(32.dp)
             )
         },
@@ -248,7 +256,7 @@ fun SensitiveActionDialog(
                 Text(
                     text = "LIMA AI requires your explicit approval before performing sensitive device or communication actions.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = NeonCyan
+                    color = palette.primaryGlow
                 )
             }
         },
@@ -256,8 +264,8 @@ fun SensitiveActionDialog(
             Button(
                 onClick = onConfirm,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = NeonCyan,
-                    contentColor = VoidBlack
+                    containerColor = palette.primaryGlow,
+                    contentColor = palette.voidBg
                 ),
                 modifier = Modifier.testTag("confirm_sensitive_action_button")
             ) {

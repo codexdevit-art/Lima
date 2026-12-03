@@ -59,17 +59,9 @@ import androidx.compose.ui.unit.dp
 import com.example.model.CommandActionType
 import com.example.model.DeviceTelemetry
 import com.example.ui.components.HudGlassCard
-import com.example.ui.theme.DeepSpace
-import com.example.ui.theme.ElectricBlue
-import com.example.ui.theme.HoloBorder
-import com.example.ui.theme.HoloPanel
-import com.example.ui.theme.MatrixGreen
+import com.example.ui.theme.LimaThemeColors
 import com.example.ui.theme.MutedSlate
-import com.example.ui.theme.NeonCyan
-import com.example.ui.theme.NeonPink
-import com.example.ui.theme.NeonPurple
 import com.example.ui.theme.StarlightWhite
-import com.example.ui.theme.VoidBlack
 
 @Composable
 fun DeviceControlScreen(
@@ -87,11 +79,12 @@ fun DeviceControlScreen(
 ) {
     var sliderVal by remember(telemetry.volumePercent) { mutableFloatStateOf(telemetry.volumePercent.toFloat()) }
     var tapOrTypeInput by remember { mutableStateOf("") }
+    val palette = LimaThemeColors.current
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(VoidBlack, DeepSpace, VoidBlack)))
+            .background(Brush.verticalGradient(listOf(palette.voidBg, palette.deepSurface, palette.voidBg)))
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -99,17 +92,17 @@ fun DeviceControlScreen(
         Text(
             text = "DEVICE CONTROL CENTER",
             style = MaterialTheme.typography.headlineLarge,
-            color = NeonCyan
+            color = palette.primaryGlow
         )
         Text(
             text = statusLine,
             style = MaterialTheme.typography.labelMedium,
-            color = NeonPink
+            color = palette.tertiaryAccent
         )
 
         // Hardware Controls: Flashlight & Volume
-        HudGlassCard(borderColor = NeonCyan) {
-            Text("HARDWARE & AUDIO", style = MaterialTheme.typography.labelLarge, color = NeonCyan)
+        HudGlassCard(borderColor = palette.primaryGlow) {
+            Text("HARDWARE & AUDIO", style = MaterialTheme.typography.labelLarge, color = palette.primaryGlow)
             Spacer(modifier = Modifier.height(10.dp))
 
             Row(
@@ -132,7 +125,7 @@ fun DeviceControlScreen(
                 Button(
                     onClick = onToggleFlashlight,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (telemetry.torchOn) NeonPink else HoloPanel,
+                        containerColor = if (telemetry.torchOn) palette.tertiaryAccent else palette.panelBg,
                         contentColor = StarlightWhite
                     ),
                     modifier = Modifier.testTag("toggle_flashlight_button")
@@ -148,7 +141,7 @@ fun DeviceControlScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.VolumeUp, contentDescription = null, tint = NeonCyan, modifier = Modifier.size(18.dp))
+                Icon(Icons.Filled.VolumeUp, contentDescription = null, tint = palette.primaryGlow, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("Media Volume: ${sliderVal.toInt()}%", style = MaterialTheme.typography.titleMedium, color = StarlightWhite)
             }
@@ -158,17 +151,17 @@ fun DeviceControlScreen(
                 onValueChangeFinished = { onVolumeChange(sliderVal.toInt()) },
                 valueRange = 0f..100f,
                 colors = SliderDefaults.colors(
-                    thumbColor = NeonCyan,
-                    activeTrackColor = NeonCyan,
-                    inactiveTrackColor = HoloBorder
+                    thumbColor = palette.primaryGlow,
+                    activeTrackColor = palette.primaryGlow,
+                    inactiveTrackColor = palette.border
                 ),
                 modifier = Modifier.testTag("volume_slider")
             )
         }
 
         // Media Playback Deck
-        HudGlassCard(borderColor = NeonPurple) {
-            Text("MEDIA PLAYBACK DECK", style = MaterialTheme.typography.labelLarge, color = NeonPurple)
+        HudGlassCard(borderColor = palette.secondaryGlow) {
+            Text("MEDIA PLAYBACK DECK", style = MaterialTheme.typography.labelLarge, color = palette.secondaryGlow)
             Text(
                 text = "Active Session: ${telemetry.activeMediaTitle}",
                 style = MaterialTheme.typography.bodyMedium,
@@ -183,10 +176,10 @@ fun DeviceControlScreen(
                     Icon(Icons.Filled.SkipPrevious, contentDescription = "Previous track", tint = StarlightWhite)
                 }
                 IconButton(onClick = { onMediaAction("play") }, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = "Play media", tint = MatrixGreen)
+                    Icon(Icons.Filled.PlayArrow, contentDescription = "Play media", tint = palette.successGlow)
                 }
                 IconButton(onClick = { onMediaAction("pause") }, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Filled.Pause, contentDescription = "Pause media", tint = NeonPink)
+                    Icon(Icons.Filled.Pause, contentDescription = "Pause media", tint = palette.tertiaryAccent)
                 }
                 IconButton(onClick = { onMediaAction("next") }, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Filled.SkipNext, contentDescription = "Next track", tint = StarlightWhite)
@@ -195,8 +188,8 @@ fun DeviceControlScreen(
         }
 
         // System Shortcuts
-        HudGlassCard(borderColor = ElectricBlue) {
-            Text("SYSTEM LAUNCH INTENTS", style = MaterialTheme.typography.labelLarge, color = ElectricBlue)
+        HudGlassCard(borderColor = palette.electricAccent) {
+            Text("SYSTEM LAUNCH INTENTS", style = MaterialTheme.typography.labelLarge, color = palette.electricAccent)
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier
@@ -233,7 +226,7 @@ fun DeviceControlScreen(
         }
 
         // Accessibility Service Automation
-        HudGlassCard(borderColor = if (telemetry.accessibilityEnabled) MatrixGreen else NeonPink) {
+        HudGlassCard(borderColor = if (telemetry.accessibilityEnabled) palette.successGlow else palette.tertiaryAccent) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -243,7 +236,7 @@ fun DeviceControlScreen(
                     Icon(
                         imageVector = Icons.Filled.AccessibilityNew,
                         contentDescription = null,
-                        tint = if (telemetry.accessibilityEnabled) MatrixGreen else NeonPink
+                        tint = if (telemetry.accessibilityEnabled) palette.successGlow else palette.tertiaryAccent
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
@@ -251,16 +244,16 @@ fun DeviceControlScreen(
                         Text(
                             if (telemetry.accessibilityEnabled) "Authorized & Connected" else "Disabled (User Authorization Needed)",
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (telemetry.accessibilityEnabled) MatrixGreen else NeonPink
+                            color = if (telemetry.accessibilityEnabled) palette.successGlow else palette.tertiaryAccent
                         )
                     }
                 }
                 OutlinedButton(
                     onClick = onOpenAccessibilitySettings,
-                    border = BorderStroke(1.dp, NeonCyan),
+                    border = BorderStroke(1.dp, palette.primaryGlow),
                     modifier = Modifier.testTag("open_accessibility_settings_button")
                 ) {
-                    Text(if (telemetry.accessibilityEnabled) "Manage" else "Enable", color = NeonCyan)
+                    Text(if (telemetry.accessibilityEnabled) "Manage" else "Enable", color = palette.primaryGlow)
                 }
             }
 
@@ -304,8 +297,8 @@ fun DeviceControlScreen(
                 placeholder = { Text("Element label to tap OR text to enter...", color = MutedSlate) },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = NeonCyan,
-                    unfocusedBorderColor = HoloBorder,
+                    focusedBorderColor = palette.primaryGlow,
+                    unfocusedBorderColor = palette.border,
                     focusedTextColor = StarlightWhite,
                     unfocusedTextColor = StarlightWhite
                 ),
@@ -324,7 +317,7 @@ fun DeviceControlScreen(
                 }
                 Button(
                     onClick = { onAccessibilityAction(CommandActionType.ACCESSIBILITY_TYPE, tapOrTypeInput) },
-                    colors = ButtonDefaults.buttonColors(containerColor = NeonPurple, contentColor = StarlightWhite),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.secondaryGlow, contentColor = StarlightWhite),
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("Enter Text")
@@ -333,21 +326,21 @@ fun DeviceControlScreen(
         }
 
         // Optional Notification Listener Card
-        HudGlassCard(borderColor = HoloBorder) {
+        HudGlassCard(borderColor = palette.border) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.NotificationsActive, contentDescription = null, tint = NeonCyan)
+                    Icon(Icons.Filled.NotificationsActive, contentDescription = null, tint = palette.primaryGlow)
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
                         Text("Notification Reader", style = MaterialTheme.typography.titleMedium, color = StarlightWhite)
                         Text(
                             if (telemetry.notificationAccessEnabled) "Authorized" else "Optional — Disabled",
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (telemetry.notificationAccessEnabled) MatrixGreen else MutedSlate
+                            color = if (telemetry.notificationAccessEnabled) palette.successGlow else MutedSlate
                         )
                     }
                 }

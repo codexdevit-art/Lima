@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -57,18 +56,10 @@ import com.example.model.DeviceTelemetry
 import com.example.ui.components.HudGlassCard
 import com.example.ui.components.LimaHologramCanvas
 import com.example.ui.components.VoiceWaveformBar
-import com.example.ui.theme.DeepSpace
-import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmergencyRed
-import com.example.ui.theme.HoloBorder
-import com.example.ui.theme.HoloPanel
-import com.example.ui.theme.MatrixGreen
+import com.example.ui.theme.LimaThemeColors
 import com.example.ui.theme.MutedSlate
-import com.example.ui.theme.NeonCyan
-import com.example.ui.theme.NeonPink
-import com.example.ui.theme.NeonPurple
 import com.example.ui.theme.StarlightWhite
-import com.example.ui.theme.VoidBlack
 
 @Composable
 fun HomeHudScreen(
@@ -91,6 +82,7 @@ fun HomeHudScreen(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val palette = LimaThemeColors.current
     var quickInput by remember { mutableStateOf("") }
     val scrollState = rememberScrollState()
 
@@ -99,14 +91,13 @@ fun HomeHudScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(VoidBlack, DeepSpace, VoidBlack)
+                    listOf(palette.voidBg, palette.deepSurface, palette.voidBg)
                 )
             )
             .verticalScroll(scrollState)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // 1. Live Clock, Date & Device Telemetry HUD Row
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -116,7 +107,7 @@ fun HomeHudScreen(
                 Text(
                     text = clockTime.ifBlank { "00:00:00" },
                     style = MaterialTheme.typography.displayMedium,
-                    color = NeonCyan
+                    color = palette.primaryGlow
                 )
                 Text(
                     text = clockDate,
@@ -133,7 +124,7 @@ fun HomeHudScreen(
                     Icon(
                         imageVector = Icons.Filled.Wifi,
                         contentDescription = telemetry.networkStatus,
-                        tint = NeonCyan,
+                        tint = palette.primaryGlow,
                         modifier = Modifier.size(14.dp)
                     )
                     Text(
@@ -145,7 +136,7 @@ fun HomeHudScreen(
                 Text(
                     text = if (telemetry.accessibilityEnabled) "AUTO-BRIDGE: ARMED" else "AUTO-BRIDGE: STANDBY",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (telemetry.accessibilityEnabled) MatrixGreen else NeonPurple
+                    color = if (telemetry.accessibilityEnabled) palette.successGlow else palette.secondaryGlow
                 )
                 Text(
                     text = "VOL ${telemetry.volumePercent}% • ${if (telemetry.torchOn) "TORCH ON" else "TORCH OFF"}",
@@ -155,7 +146,6 @@ fun HomeHudScreen(
             }
         }
 
-        // 2. Full-Body 3D Hologram Robot Stage
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -164,8 +154,8 @@ fun HomeHudScreen(
                 .background(
                     Brush.radialGradient(
                         listOf(
-                            HoloPanel.copy(alpha = 0.65f),
-                            VoidBlack.copy(alpha = 0.95f)
+                            palette.panelBg.copy(alpha = 0.65f),
+                            palette.voidBg.copy(alpha = 0.95f)
                         )
                     )
                 )
@@ -176,24 +166,22 @@ fun HomeHudScreen(
                 modifier = Modifier.fillMaxSize()
             )
 
-            // Top-left Core Status Pill
             Surface(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(12.dp),
                 shape = RoundedCornerShape(50),
-                color = VoidBlack.copy(alpha = 0.7f),
-                border = BorderStroke(1.dp, NeonCyan.copy(alpha = 0.4f))
+                color = palette.voidBg.copy(alpha = 0.7f),
+                border = BorderStroke(1.dp, palette.primaryGlow.copy(alpha = 0.4f))
             ) {
                 Text(
                     text = "3D PARTICLE MATRIX • DRAG TO ORBIT",
                     style = MaterialTheme.typography.labelSmall,
-                    color = NeonCyan,
+                    color = palette.primaryGlow,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                 )
             }
 
-            // Floating Voice Orb Button at Bottom Center of Hologram
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -204,8 +192,8 @@ fun HomeHudScreen(
                 FilledIconButton(
                     onClick = onVoiceTrigger,
                     colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = if (isListening) NeonPink else NeonCyan,
-                        contentColor = VoidBlack
+                        containerColor = if (isListening) palette.tertiaryAccent else palette.primaryGlow,
+                        contentColor = palette.voidBg
                     ),
                     modifier = Modifier
                         .size(56.dp)
@@ -238,9 +226,8 @@ fun HomeHudScreen(
             }
         }
 
-        // 3. Reactive Voice Waveform + Status Line
         HudGlassCard(
-            borderColor = if (errorMessage != null) EmergencyRed else NeonCyan,
+            borderColor = if (errorMessage != null) EmergencyRed else palette.primaryGlow,
             contentPadding = PaddingValues(12.dp)
         ) {
             VoiceWaveformBar(
@@ -262,7 +249,6 @@ fun HomeHudScreen(
             )
         }
 
-        // 4. Quick Multilingual Command Bar
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -280,12 +266,12 @@ fun HomeHudScreen(
                 },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = NeonCyan,
-                    unfocusedBorderColor = HoloBorder,
+                    focusedBorderColor = palette.primaryGlow,
+                    unfocusedBorderColor = palette.border,
                     focusedTextColor = StarlightWhite,
                     unfocusedTextColor = StarlightWhite,
-                    focusedContainerColor = HoloPanel.copy(alpha = 0.6f),
-                    unfocusedContainerColor = HoloPanel.copy(alpha = 0.4f)
+                    focusedContainerColor = palette.panelBg.copy(alpha = 0.6f),
+                    unfocusedContainerColor = palette.panelBg.copy(alpha = 0.4f)
                 ),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
@@ -300,7 +286,7 @@ fun HomeHudScreen(
                     }
                 },
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = ElectricBlue,
+                    containerColor = palette.electricAccent,
                     contentColor = StarlightWhite
                 ),
                 modifier = Modifier
@@ -314,7 +300,6 @@ fun HomeHudScreen(
             }
         }
 
-        // 5. Multilingual Example Command Chips
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -339,14 +324,13 @@ fun HomeHudScreen(
                         )
                     },
                     colors = AssistChipDefaults.assistChipColors(
-                        containerColor = HoloPanel
+                        containerColor = palette.panelBg
                     ),
-                    border = BorderStroke(1.dp, NeonPurple.copy(alpha = 0.55f))
+                    border = BorderStroke(1.dp, palette.secondaryGlow.copy(alpha = 0.55f))
                 )
             }
         }
 
-        // 6. Direct Subsystem Modules (Apps, AI Memory, Settings)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -354,7 +338,8 @@ fun HomeHudScreen(
             SubsystemTile(
                 icon = Icons.Filled.Apps,
                 title = "Apps",
-                accent = NeonCyan,
+                accent = palette.primaryGlow,
+                panelColor = palette.panelBg,
                 onClick = onOpenApps,
                 modifier = Modifier
                     .weight(1f)
@@ -363,7 +348,8 @@ fun HomeHudScreen(
             SubsystemTile(
                 icon = Icons.Filled.Memory,
                 title = "AI Memory",
-                accent = NeonPurple,
+                accent = palette.secondaryGlow,
+                panelColor = palette.panelBg,
                 onClick = onOpenMemory,
                 modifier = Modifier
                     .weight(1f)
@@ -371,8 +357,9 @@ fun HomeHudScreen(
             )
             SubsystemTile(
                 icon = Icons.Filled.Settings,
-                title = "Settings",
-                accent = NeonPink,
+                title = "Themes",
+                accent = palette.tertiaryAccent,
+                panelColor = palette.panelBg,
                 onClick = onOpenSettings,
                 modifier = Modifier
                     .weight(1f)
@@ -387,6 +374,7 @@ private fun SubsystemTile(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     accent: Color,
+    panelColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -395,7 +383,7 @@ private fun SubsystemTile(
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        color = HoloPanel.copy(alpha = 0.8f),
+        color = panelColor.copy(alpha = 0.8f),
         border = BorderStroke(1.dp, accent.copy(alpha = 0.5f))
     ) {
         Row(

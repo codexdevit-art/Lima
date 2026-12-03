@@ -2,9 +2,12 @@ package com.example.ui.components
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -25,12 +28,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import com.example.model.AssistantMood
-import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmergencyRed
-import com.example.ui.theme.MatrixGreen
-import com.example.ui.theme.NeonCyan
-import com.example.ui.theme.NeonPink
-import com.example.ui.theme.NeonPurple
+import com.example.ui.theme.LimaPalette
+import com.example.ui.theme.LimaThemeColors
 import com.example.ui.theme.StarlightWhite
 import kotlin.math.PI
 import kotlin.math.abs
@@ -67,9 +67,8 @@ private data class AmbientParticle(
 )
 
 /**
- * Full-body 3D particle hologram of LIMA — a futuristic female humanoid AI constructed
- * from ~2,000+ glowing neon dots with breathing, facial expressions, blinking eyes,
- * sound-reactive core & waveform aura, and rotating JARVIS orbital rings.
+ * Full-body 3D particle hologram of LIMA — smoothly animated with theme-reactive
+ * neon lighting, breathing, blinking eyes, lip-sync expression, and rotating HUD rings.
  */
 @Composable
 fun LimaHologramCanvas(
@@ -77,7 +76,17 @@ fun LimaHologramCanvas(
     voiceAmplitude: Float,
     modifier: Modifier = Modifier
 ) {
+    val palette = LimaThemeColors.current
     val infiniteTransition = rememberInfiniteTransition(label = "lima_hologram")
+
+    val smoothAmplitude by animateFloatAsState(
+        targetValue = voiceAmplitude.coerceIn(0f, 1f),
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "smooth_amp"
+    )
 
     val continuousTime by infiniteTransition.animateFloat(
         initialValue = 0f,
@@ -134,8 +143,8 @@ fun LimaHologramCanvas(
         val breath = sin(breathCycle)
         val hoverY = sin(breathCycle * 0.5f) * (h * 0.008f)
         val reactiveBoost = when (mood) {
-            AssistantMood.LISTENING -> 0.45f + voiceAmplitude * 0.7f
-            AssistantMood.SPEAKING -> 0.35f + voiceAmplitude * 0.85f
+            AssistantMood.LISTENING -> 0.45f + smoothAmplitude * 0.7f
+            AssistantMood.SPEAKING -> 0.35f + smoothAmplitude * 0.85f
             AssistantMood.THINKING -> 0.5f + 0.25f * sin(continuousTime * 4f)
             AssistantMood.EMERGENCY_STOPPED -> 0.1f
             AssistantMood.IDLE -> 0.15f
@@ -143,10 +152,10 @@ fun LimaHologramCanvas(
 
         val primaryColor = when (mood) {
             AssistantMood.EMERGENCY_STOPPED -> EmergencyRed
-            AssistantMood.LISTENING -> NeonCyan
-            AssistantMood.SPEAKING -> NeonPink
-            AssistantMood.THINKING -> NeonPurple
-            AssistantMood.IDLE -> NeonCyan
+            AssistantMood.LISTENING -> palette.primaryGlow
+            AssistantMood.SPEAKING -> palette.tertiaryAccent
+            AssistantMood.THINKING -> palette.secondaryGlow
+            AssistantMood.IDLE -> palette.primaryGlow
         }
 
         // 1. Deep radial holographic atmosphere
@@ -154,8 +163,8 @@ fun LimaHologramCanvas(
             brush = Brush.radialGradient(
                 colors = listOf(
                     primaryColor.copy(alpha = 0.22f + reactiveBoost * 0.12f),
-                    NeonPurple.copy(alpha = 0.12f),
-                    ElectricBlue.copy(alpha = 0.05f),
+                    palette.secondaryGlow.copy(alpha = 0.12f),
+                    palette.electricAccent.copy(alpha = 0.05f),
                     Color.Transparent
                 ),
                 center = Offset(cx, cy * 0.92f),
@@ -172,7 +181,8 @@ fun LimaHologramCanvas(
             baseRadius = minDim * 0.41f,
             rotation = ringRotation,
             mood = mood,
-            reactiveBoost = reactiveBoost
+            reactiveBoost = reactiveBoost,
+            palette = palette
         )
 
         // 3. Hologram projector pedestal base beneath feet
@@ -183,7 +193,8 @@ fun LimaHologramCanvas(
             width = minDim * 0.52f,
             primaryColor = primaryColor,
             reactiveBoost = reactiveBoost,
-            ringRotation = ringRotation
+            ringRotation = ringRotation,
+            palette = palette
         )
 
         // 4. Floating ambient upward energy particles
@@ -194,7 +205,8 @@ fun LimaHologramCanvas(
             bottomY = pedestalY,
             spreadWidth = minDim * 0.46f,
             time = continuousTime,
-            mood = mood
+            mood = mood,
+            palette = palette
         )
 
         // 5. 3D Projected Full-Body Humanoid Dot Cloud
@@ -207,7 +219,6 @@ fun LimaHologramCanvas(
         val fov = 3.2f
 
         for (dot in robotDots) {
-            // Apply subtle breathing expansion to torso & chest reactor
             var lx = dot.x
             var ly = dot.y
             var lz = dot.z
@@ -225,14 +236,12 @@ fun LimaHologramCanvas(
                     lz *= pulse
                 }
                 BodyZone.ARMS -> {
-                    // Subtle alive sway
                     val armLift = breath * 0.008f
                     ly -= armLift
                 }
                 else -> {}
             }
 
-            // 3D Y-axis rotation
             val rx = lx * cosY - lz * sinY
             val rz = lx * sinY + lz * cosY
 
@@ -245,22 +254,22 @@ fun LimaHologramCanvas(
                     if (dot.zone == BodyZone.CORE_REACTOR) EmergencyRed else EmergencyRed.copy(alpha = 0.55f)
                 }
                 dot.zone == BodyZone.CORE_REACTOR -> {
-                    lerpColor(NeonCyan, StarlightWhite, 0.45f + reactiveBoost * 0.35f)
+                    lerpColor(palette.primaryGlow, StarlightWhite, 0.45f + reactiveBoost * 0.35f)
                 }
                 dot.zone == BodyZone.HAIR -> {
-                    lerpColor(NeonPurple, NeonPink, dot.colorMix)
+                    lerpColor(palette.secondaryGlow, palette.tertiaryAccent, dot.colorMix)
                 }
                 dot.zone == BodyZone.HEAD -> {
-                    lerpColor(NeonCyan, ElectricBlue, dot.colorMix * 0.6f)
+                    lerpColor(palette.primaryGlow, palette.electricAccent, dot.colorMix * 0.6f)
                 }
                 dot.zone == BodyZone.TORSO -> {
-                    lerpColor(ElectricBlue, NeonPurple, dot.colorMix)
+                    lerpColor(palette.electricAccent, palette.secondaryGlow, dot.colorMix)
                 }
                 dot.zone == BodyZone.ARMS -> {
-                    lerpColor(NeonCyan, NeonPink, dot.colorMix)
+                    lerpColor(palette.primaryGlow, palette.tertiaryAccent, dot.colorMix)
                 }
                 else -> {
-                    lerpColor(ElectricBlue, NeonCyan, dot.colorMix)
+                    lerpColor(palette.electricAccent, palette.primaryGlow, dot.colorMix)
                 }
             }
 
@@ -294,7 +303,8 @@ fun LimaHologramCanvas(
             fov = fov,
             continuousTime = continuousTime,
             mood = mood,
-            voiceAmplitude = voiceAmplitude
+            voiceAmplitude = smoothAmplitude,
+            palette = palette
         )
 
         // 7. Reactive Sound / Energy Ripple around Chest Core when Listening or Speaking
@@ -303,7 +313,7 @@ fun LimaHologramCanvas(
             val coreX = cx - 0.08f * sinY * bodyHeight * 0.52f * corePerspective
             val coreY = bodyCenterY - 0.165f * bodyHeight * corePerspective
             val pulsePhase = (continuousTime * 1.4f) % 1f
-            val rippleRadius = minDim * (0.04f + pulsePhase * (0.14f + voiceAmplitude * 0.12f))
+            val rippleRadius = minDim * (0.04f + pulsePhase * (0.14f + smoothAmplitude * 0.12f))
             drawCircle(
                 color = primaryColor.copy(alpha = (1f - pulsePhase) * 0.65f),
                 radius = rippleRadius,
@@ -320,13 +330,13 @@ private fun DrawScope.drawJarvisHudRings(
     baseRadius: Float,
     rotation: Float,
     mood: AssistantMood,
-    reactiveBoost: Float
+    reactiveBoost: Float,
+    palette: LimaPalette
 ) {
-    val ringColorA = if (mood == AssistantMood.EMERGENCY_STOPPED) EmergencyRed else NeonCyan
-    val ringColorB = if (mood == AssistantMood.EMERGENCY_STOPPED) EmergencyRed else NeonPurple
-    val ringColorC = if (mood == AssistantMood.EMERGENCY_STOPPED) EmergencyRed else NeonPink
+    val ringColorA = if (mood == AssistantMood.EMERGENCY_STOPPED) EmergencyRed else palette.primaryGlow
+    val ringColorB = if (mood == AssistantMood.EMERGENCY_STOPPED) EmergencyRed else palette.secondaryGlow
+    val ringColorC = if (mood == AssistantMood.EMERGENCY_STOPPED) EmergencyRed else palette.tertiaryAccent
 
-    // Outer dashed orbital ring
     drawCircle(
         color = ringColorA.copy(alpha = 0.28f + reactiveBoost * 0.2f),
         radius = baseRadius * 1.12f,
@@ -337,7 +347,6 @@ private fun DrawScope.drawJarvisHudRings(
         )
     )
 
-    // Counter-rotating segmented arc ring
     val r2 = baseRadius * 0.96f
     for (i in 0 until 4) {
         val start = rotation + i * 90f
@@ -352,7 +361,6 @@ private fun DrawScope.drawJarvisHudRings(
         )
     }
 
-    // Inner pink/blue high-speed telemetry arcs
     val r3 = baseRadius * (0.78f + reactiveBoost * 0.04f)
     for (i in 0 until 3) {
         val start = -rotation * 1.8f + i * 120f
@@ -367,7 +375,6 @@ private fun DrawScope.drawJarvisHudRings(
         )
     }
 
-    // Degree tick marks around outer circumference
     val tickOuter = baseRadius * 1.18f
     val tickInner = baseRadius * 1.13f
     for (deg in 0 until 360 step 10) {
@@ -379,7 +386,7 @@ private fun DrawScope.drawJarvisHudRings(
         val ex = cx + cos(rad).toFloat() * tickOuter
         val ey = cy + sin(rad).toFloat() * tickOuter
         drawLine(
-            color = ElectricBlue.copy(alpha = if (isMajor) 0.55f else 0.25f),
+            color = palette.electricAccent.copy(alpha = if (isMajor) 0.55f else 0.25f),
             start = Offset(sx, sy),
             end = Offset(ex, ey),
             strokeWidth = if (isMajor) 2f else 1f
@@ -393,14 +400,15 @@ private fun DrawScope.drawHologramPedestal(
     width: Float,
     primaryColor: Color,
     reactiveBoost: Float,
-    ringRotation: Float
+    ringRotation: Float,
+    palette: LimaPalette
 ) {
     val h1 = width * 0.22f
     drawOval(
         brush = Brush.radialGradient(
             colors = listOf(
                 primaryColor.copy(alpha = 0.42f + reactiveBoost * 0.2f),
-                NeonPurple.copy(alpha = 0.18f),
+                palette.secondaryGlow.copy(alpha = 0.18f),
                 Color.Transparent
             ),
             center = Offset(cx, pedestalY),
@@ -421,7 +429,7 @@ private fun DrawScope.drawHologramPedestal(
     )
 
     drawOval(
-        color = NeonPink.copy(alpha = 0.55f),
+        color = palette.tertiaryAccent.copy(alpha = 0.55f),
         topLeft = Offset(cx - width * 0.28f, pedestalY - h1 * 0.22f),
         size = Size(width * 0.56f, h1 * 0.44f),
         style = Stroke(width = 1.8f)
@@ -435,7 +443,8 @@ private fun DrawScope.drawAmbientParticles(
     bottomY: Float,
     spreadWidth: Float,
     time: Float,
-    mood: AssistantMood
+    mood: AssistantMood,
+    palette: LimaPalette
 ) {
     val span = bottomY - topY
     for (p in particles) {
@@ -446,10 +455,10 @@ private fun DrawScope.drawAmbientParticles(
         val fade = sin(progress * PI.toFloat()).coerceIn(0f, 1f)
         val color = when {
             mood == AssistantMood.EMERGENCY_STOPPED -> EmergencyRed
-            p.colorIdx == 0 -> NeonCyan
-            p.colorIdx == 1 -> NeonPurple
-            p.colorIdx == 2 -> NeonPink
-            else -> ElectricBlue
+            p.colorIdx == 0 -> palette.primaryGlow
+            p.colorIdx == 1 -> palette.secondaryGlow
+            p.colorIdx == 2 -> palette.tertiaryAccent
+            else -> palette.electricAccent
         }
         drawCircle(
             color = color.copy(alpha = fade * 0.65f),
@@ -467,7 +476,8 @@ private fun DrawScope.drawAnimatedFace(
     fov: Float,
     continuousTime: Float,
     mood: AssistantMood,
-    voiceAmplitude: Float
+    voiceAmplitude: Float,
+    palette: LimaPalette
 ) {
     val cosY = cos(yaw)
     val sinY = sin(yaw)
@@ -482,7 +492,6 @@ private fun DrawScope.drawAnimatedFace(
         )
     }
 
-    // Smooth periodic blink every ~3.8 seconds
     val blinkCycle = (continuousTime * 0.8f) % 3.8f
     val blinkOpenness = if (blinkCycle > 3.62f) {
         val t = (blinkCycle - 3.62f) / 0.18f
@@ -493,10 +502,10 @@ private fun DrawScope.drawAnimatedFace(
 
     val eyeColor = when (mood) {
         AssistantMood.EMERGENCY_STOPPED -> EmergencyRed
-        AssistantMood.LISTENING -> NeonCyan
+        AssistantMood.LISTENING -> palette.primaryGlow
         AssistantMood.SPEAKING -> StarlightWhite
-        AssistantMood.THINKING -> NeonPurple
-        AssistantMood.IDLE -> NeonCyan
+        AssistantMood.THINKING -> palette.secondaryGlow
+        AssistantMood.IDLE -> palette.primaryGlow
     }
 
     val eyeGlow = when (mood) {
@@ -507,7 +516,6 @@ private fun DrawScope.drawAnimatedFace(
         AssistantMood.IDLE -> 0.85f
     }
 
-    // Subtle eye gaze tracking during thinking
     val gazeShift = if (mood == AssistantMood.THINKING) sin(continuousTime * 3.2f) * 0.006f else 0f
 
     val eyeY = -0.378f
@@ -520,19 +528,16 @@ private fun DrawScope.drawAnimatedFace(
         val eyeRadiusY = bodyHeight * 0.0085f * blinkOpenness *
             if (mood == AssistantMood.LISTENING) 1.2f else 1f
 
-        // Eye halo
         drawOval(
             color = eyeColor.copy(alpha = 0.35f * eyeGlow),
             topLeft = Offset(eyeCenter.x - eyeRadiusX * 1.8f, eyeCenter.y - eyeRadiusY * 2.0f),
             size = Size(eyeRadiusX * 3.6f, eyeRadiusY * 4.0f)
         )
-        // Bright iris core
         drawOval(
             color = eyeColor.copy(alpha = eyeGlow),
             topLeft = Offset(eyeCenter.x - eyeRadiusX, eyeCenter.y - eyeRadiusY),
             size = Size(eyeRadiusX * 2f, eyeRadiusY * 2f)
         )
-        // Pinpoint pupil highlight
         if (blinkOpenness > 0.35f) {
             drawCircle(
                 color = StarlightWhite.copy(alpha = 0.95f),
@@ -541,7 +546,6 @@ private fun DrawScope.drawAnimatedFace(
             )
         }
 
-        // Expressive holographic brow dots
         val browLift = when (mood) {
             AssistantMood.LISTENING -> -0.005f
             AssistantMood.THINKING -> if (ex < 0) -0.004f else 0.003f
@@ -553,14 +557,13 @@ private fun DrawScope.drawAnimatedFace(
             val by = eyeY - 0.019f + browLift + abs(i) * 0.0012f
             val pt = projectFacePoint(bx, by, eyeZ - 0.002f)
             drawCircle(
-                color = NeonPurple.copy(alpha = 0.85f),
+                color = palette.secondaryGlow.copy(alpha = 0.85f),
                 radius = 1.6f,
                 center = pt
             )
         }
     }
 
-    // Expressive glowing mouth / voice lip-sync arc
     val mouthY = -0.338f
     val mouthZ = 0.086f
     val mouthOpen = when (mood) {
@@ -574,10 +577,10 @@ private fun DrawScope.drawAnimatedFace(
         else -> -0.002f
     }
     val mouthColor = when (mood) {
-        AssistantMood.SPEAKING -> NeonPink
-        AssistantMood.LISTENING -> NeonCyan
+        AssistantMood.SPEAKING -> palette.tertiaryAccent
+        AssistantMood.LISTENING -> palette.primaryGlow
         AssistantMood.EMERGENCY_STOPPED -> EmergencyRed
-        else -> MatrixGreen.copy(alpha = 0.8f)
+        else -> palette.successGlow.copy(alpha = 0.8f)
     }
 
     for (i in -4..4) {
@@ -588,7 +591,7 @@ private fun DrawScope.drawAnimatedFace(
         val botLip = projectFacePoint(mx, mouthY + curve + mouthOpen * (1f - nx * nx), mouthZ)
         drawCircle(color = mouthColor, radius = 1.7f, center = topLip)
         if (mouthOpen > 0.002f) {
-            drawCircle(color = NeonCyan.copy(alpha = 0.85f), radius = 1.5f, center = botLip)
+            drawCircle(color = palette.primaryGlow.copy(alpha = 0.85f), radius = 1.5f, center = botLip)
         }
     }
 }
@@ -623,7 +626,6 @@ private fun generateFemaleHumanoidDotCloud(): List<RobotDot> {
         }
     }
 
-    // 1. HEAD (y from -0.44 to -0.31)
     val headSlices = 14
     for (s in 0..headSlices) {
         val t = s.toFloat() / headSlices
@@ -635,7 +637,6 @@ private fun generateFemaleHumanoidDotCloud(): List<RobotDot> {
         addEllipsoidRing(y, rx, rz, count = (18 + profile * 16).toInt(), zone = BodyZone.HEAD)
     }
 
-    // 2. FUTURISTIC HOLOGRAPHIC HAIR / CROWN CREST & FLOWING STRANDS
     for (strand in 0 until 26) {
         val side = if (strand % 2 == 0) 1f else -1f
         val angleBase = (strand / 26f) * PI.toFloat() * 0.85f
@@ -657,34 +658,30 @@ private fun generateFemaleHumanoidDotCloud(): List<RobotDot> {
         }
     }
 
-    // 3. NECK & COLLARBONE (y from -0.305 to -0.255)
     for (s in 0..5) {
         val t = s / 5f
         val y = -0.305f + t * 0.05f
         addEllipsoidRing(y, 0.034f + t * 0.012f, 0.036f + t * 0.01f, 14, BodyZone.HEAD, sizeScale = 0.9f)
     }
 
-    // 4. TORSO: SHOULDERS -> BUST -> SCULPTED WAIST -> HIPS (y from -0.25 to +0.09)
     val torsoSlices = 28
     for (s in 0..torsoSlices) {
         val t = s.toFloat() / torsoSlices
         val y = -0.25f + t * 0.34f
-        // Female silhouette curve: wide shoulders/bust, narrow waist at t=0.58, curved hips at t=0.9
         val rx = when {
-            t < 0.2f -> 0.075f + (t / 0.2f) * 0.07f // Clavicle to shoulders
-            t < 0.58f -> 0.145f - ((t - 0.2f) / 0.38f) * 0.068f // Taper to slender waist
-            else -> 0.077f + ((t - 0.58f) / 0.42f) * 0.055f // Expand to hips
+            t < 0.2f -> 0.075f + (t / 0.2f) * 0.07f
+            t < 0.58f -> 0.145f - ((t - 0.2f) / 0.38f) * 0.068f
+            else -> 0.077f + ((t - 0.58f) / 0.42f) * 0.055f
         }
         val rz = when {
-            t < 0.32f -> 0.055f + (t / 0.32f) * 0.036f // Chest depth
-            t < 0.6f -> 0.091f - ((t - 0.32f) / 0.28f) * 0.035f // Waist depth
-            else -> 0.056f + ((t - 0.6f) / 0.4f) * 0.032f // Hip depth
+            t < 0.32f -> 0.055f + (t / 0.32f) * 0.036f
+            t < 0.6f -> 0.091f - ((t - 0.32f) / 0.28f) * 0.035f
+            else -> 0.056f + ((t - 0.6f) / 0.4f) * 0.032f
         }
         val count = (24 + rx * 120).toInt()
         addEllipsoidRing(y, rx, rz, count = count, zone = BodyZone.TORSO)
     }
 
-    // 5. GLOWING ARC REACTOR CORE AT CHEST (y = -0.165, z = +0.088)
     for (ring in 1..4) {
         val r = ring * 0.0085f
         val n = ring * 8
@@ -702,7 +699,6 @@ private fun generateFemaleHumanoidDotCloud(): List<RobotDot> {
         }
     }
 
-    // 6. ARMS, FOREARMS & HANDS (Left & Right)
     for (side in listOf(-1f, 1f)) {
         val armSteps = 26
         for (s in 0..armSteps) {
@@ -711,9 +707,9 @@ private fun generateFemaleHumanoidDotCloud(): List<RobotDot> {
             val centerX = side * (0.148f + sin(t * PI.toFloat() * 0.7f) * 0.065f + t * 0.035f)
             val centerZ = -0.01f + sin(t * PI.toFloat()) * 0.035f
             val radius = when {
-                t < 0.45f -> 0.034f - t * 0.014f // Upper arm
-                t < 0.85f -> 0.028f - (t - 0.45f) * 0.022f // Forearm
-                else -> 0.022f // Wrist / palm
+                t < 0.45f -> 0.034f - t * 0.014f
+                t < 0.85f -> 0.028f - (t - 0.45f) * 0.022f
+                else -> 0.022f
             }
             addEllipsoidRing(
                 y = y,
@@ -726,7 +722,6 @@ private fun generateFemaleHumanoidDotCloud(): List<RobotDot> {
                 sizeScale = 0.88f
             )
         }
-        // Holographic fingers
         for (f in 0 until 5) {
             val fxOffset = (f - 2) * 0.007f * side
             for (k in 1..4) {
@@ -743,7 +738,6 @@ private fun generateFemaleHumanoidDotCloud(): List<RobotDot> {
         }
     }
 
-    // 7. LEGS: THIGHS -> KNEES -> CALVES -> FEET (y from +0.08 to +0.47)
     for (side in listOf(-1f, 1f)) {
         val legSteps = 32
         for (s in 0..legSteps) {
@@ -752,10 +746,10 @@ private fun generateFemaleHumanoidDotCloud(): List<RobotDot> {
             val centerX = side * (0.066f - t * 0.012f + sin(t * PI.toFloat()) * 0.008f)
             val centerZ = if (t > 0.88f) (t - 0.88f) * 0.25f else 0f
             val rx = when {
-                t < 0.45f -> 0.056f - (t / 0.45f) * 0.021f // Sculpted thigh to knee
-                t < 0.72f -> 0.035f + sin(((t - 0.45f) / 0.27f) * PI.toFloat()) * 0.01f // Calf curve
-                t < 0.92f -> 0.035f - ((t - 0.72f) / 0.2f) * 0.015f // Taper to ankle
-                else -> 0.028f // Foot
+                t < 0.45f -> 0.056f - (t / 0.45f) * 0.021f
+                t < 0.72f -> 0.035f + sin(((t - 0.45f) / 0.27f) * PI.toFloat()) * 0.01f
+                t < 0.92f -> 0.035f - ((t - 0.72f) / 0.2f) * 0.015f
+                else -> 0.028f
             }
             val rz = if (t > 0.92f) 0.052f else rx * 1.05f
             addEllipsoidRing(

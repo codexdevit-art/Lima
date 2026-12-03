@@ -46,18 +46,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.data.local.ChatMessageEntity
-import com.example.ui.theme.DeepSpace
-import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmergencyRed
-import com.example.ui.theme.HoloBorder
-import com.example.ui.theme.HoloPanel
-import com.example.ui.theme.HoloPanelElevated
+import com.example.ui.theme.LimaThemeColors
 import com.example.ui.theme.MutedSlate
-import com.example.ui.theme.NeonCyan
-import com.example.ui.theme.NeonPink
-import com.example.ui.theme.NeonPurple
 import com.example.ui.theme.StarlightWhite
-import com.example.ui.theme.VoidBlack
 
 @Composable
 fun AiChatScreen(
@@ -73,6 +65,7 @@ fun AiChatScreen(
 ) {
     var inputText by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
+    val palette = LimaThemeColors.current
 
     LaunchedEffect(messages.size, streamingReply) {
         if (messages.isNotEmpty()) {
@@ -83,7 +76,7 @@ fun AiChatScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(VoidBlack, DeepSpace, VoidBlack)))
+            .background(Brush.verticalGradient(listOf(palette.voidBg, palette.deepSurface, palette.voidBg)))
             .padding(horizontal = 14.dp, vertical = 10.dp)
     ) {
         Row(
@@ -95,7 +88,7 @@ fun AiChatScreen(
                 Text(
                     text = "LIMA NEURAL CHAT",
                     style = MaterialTheme.typography.headlineLarge,
-                    color = NeonCyan
+                    color = palette.primaryGlow
                 )
                 Text(
                     text = "Streaming Gemini Brain • Bengali, Hindi & English",
@@ -110,7 +103,7 @@ fun AiChatScreen(
                 Icon(
                     imageVector = Icons.Filled.DeleteSweep,
                     contentDescription = "Clear conversation history",
-                    tint = NeonPink
+                    tint = palette.tertiaryAccent
                 )
             }
         }
@@ -145,8 +138,8 @@ fun AiChatScreen(
                 item {
                     Surface(
                         shape = RoundedCornerShape(18.dp),
-                        color = HoloPanel.copy(alpha = 0.7f),
-                        border = BorderStroke(1.dp, NeonPurple.copy(alpha = 0.5f)),
+                        color = palette.panelBg.copy(alpha = 0.7f),
+                        border = BorderStroke(1.dp, palette.secondaryGlow.copy(alpha = 0.5f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
@@ -157,7 +150,7 @@ fun AiChatScreen(
                             Icon(
                                 imageVector = Icons.Filled.AutoAwesome,
                                 contentDescription = null,
-                                tint = NeonCyan,
+                                tint = palette.primaryGlow,
                                 modifier = Modifier.size(32.dp)
                             )
                             Text(
@@ -197,14 +190,14 @@ fun AiChatScreen(
                     ) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
-                            color = NeonCyan,
+                            color = palette.primaryGlow,
                             strokeWidth = 2.dp
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "LIMA is thinking...",
                             style = MaterialTheme.typography.labelMedium,
-                            color = NeonCyan
+                            color = palette.primaryGlow
                         )
                     }
                 }
@@ -221,8 +214,8 @@ fun AiChatScreen(
             FilledIconButton(
                 onClick = onVoiceTap,
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = HoloPanelElevated,
-                    contentColor = NeonCyan
+                    containerColor = palette.panelElevated,
+                    contentColor = palette.primaryGlow
                 ),
                 modifier = Modifier.size(48.dp)
             ) {
@@ -241,12 +234,12 @@ fun AiChatScreen(
                 },
                 maxLines = 3,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = NeonCyan,
-                    unfocusedBorderColor = HoloBorder,
+                    focusedBorderColor = palette.primaryGlow,
+                    unfocusedBorderColor = palette.border,
                     focusedTextColor = StarlightWhite,
                     unfocusedTextColor = StarlightWhite,
-                    focusedContainerColor = HoloPanel.copy(alpha = 0.7f),
-                    unfocusedContainerColor = HoloPanel.copy(alpha = 0.5f)
+                    focusedContainerColor = palette.panelBg.copy(alpha = 0.7f),
+                    unfocusedContainerColor = palette.panelBg.copy(alpha = 0.5f)
                 ),
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
@@ -272,8 +265,8 @@ fun AiChatScreen(
                     }
                 },
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = NeonCyan,
-                    contentColor = VoidBlack
+                    containerColor = palette.primaryGlow,
+                    contentColor = palette.voidBg
                 ),
                 modifier = Modifier
                     .size(50.dp)
@@ -287,6 +280,7 @@ fun AiChatScreen(
 
 @Composable
 private fun ChatBubble(message: ChatMessageEntity) {
+    val palette = LimaThemeColors.current
     Box(
         modifier = Modifier.fillMaxWidth(),
         contentAlignment = if (message.isUser) Alignment.CenterEnd else Alignment.CenterStart
@@ -299,10 +293,10 @@ private fun ChatBubble(message: ChatMessageEntity) {
                 bottomStart = if (message.isUser) 18.dp else 4.dp,
                 bottomEnd = if (message.isUser) 4.dp else 18.dp
             ),
-            color = if (message.isUser) ElectricBlue.copy(alpha = 0.28f) else HoloPanel.copy(alpha = 0.9f),
+            color = if (message.isUser) palette.electricAccent.copy(alpha = 0.28f) else palette.panelBg.copy(alpha = 0.9f),
             border = BorderStroke(
                 1.dp,
-                if (message.isUser) NeonCyan.copy(alpha = 0.65f) else NeonPurple.copy(alpha = 0.55f)
+                if (message.isUser) palette.primaryGlow.copy(alpha = 0.65f) else palette.secondaryGlow.copy(alpha = 0.55f)
             )
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
@@ -310,7 +304,7 @@ private fun ChatBubble(message: ChatMessageEntity) {
                     Text(
                         text = message.actionBadge,
                         style = MaterialTheme.typography.labelSmall,
-                        color = NeonPink
+                        color = palette.tertiaryAccent
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                 }

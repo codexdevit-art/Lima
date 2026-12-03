@@ -43,15 +43,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.data.local.AiMemoryEntity
 import com.example.ui.components.HudGlassCard
-import com.example.ui.theme.DeepSpace
 import com.example.ui.theme.EmergencyRed
-import com.example.ui.theme.HoloBorder
+import com.example.ui.theme.LimaThemeColors
 import com.example.ui.theme.MutedSlate
-import com.example.ui.theme.NeonCyan
-import com.example.ui.theme.NeonPink
-import com.example.ui.theme.NeonPurple
 import com.example.ui.theme.StarlightWhite
-import com.example.ui.theme.VoidBlack
 
 @Composable
 fun AiMemoryScreen(
@@ -68,11 +63,12 @@ fun AiMemoryScreen(
     var showAddDialog by remember { mutableStateOf(false) }
     var newCategory by remember { mutableStateOf("Preference") }
     var newContent by remember { mutableStateOf("") }
+    val palette = LimaThemeColors.current
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(VoidBlack, DeepSpace, VoidBlack)))
+            .background(Brush.verticalGradient(listOf(palette.voidBg, palette.deepSurface, palette.voidBg)))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -82,7 +78,7 @@ fun AiMemoryScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column {
-                Text("AI MEMORY VAULT", style = MaterialTheme.typography.headlineLarge, color = NeonCyan)
+                Text("AI MEMORY VAULT", style = MaterialTheme.typography.headlineLarge, color = palette.primaryGlow)
                 Text(
                     "Stored privately on your device with full user control.",
                     style = MaterialTheme.typography.labelSmall,
@@ -91,7 +87,7 @@ fun AiMemoryScreen(
             }
             Button(
                 onClick = { showAddDialog = true },
-                colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = VoidBlack),
+                colors = ButtonDefaults.buttonColors(containerColor = palette.primaryGlow, contentColor = palette.voidBg),
                 modifier = Modifier.testTag("add_memory_button")
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -100,7 +96,7 @@ fun AiMemoryScreen(
             }
         }
 
-        HudGlassCard(borderColor = NeonPurple) {
+        HudGlassCard(borderColor = palette.secondaryGlow) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -133,10 +129,10 @@ fun AiMemoryScreen(
                 }
                 OutlinedButton(
                     onClick = onClearChatHistory,
-                    border = BorderStroke(1.dp, NeonPink),
+                    border = BorderStroke(1.dp, palette.tertiaryAccent),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Wipe Chat", color = NeonPink)
+                    Text("Wipe Chat", color = palette.tertiaryAccent)
                 }
             }
         }
@@ -144,7 +140,7 @@ fun AiMemoryScreen(
         if (memories.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Filled.Memory, contentDescription = null, tint = NeonPurple, modifier = Modifier.size(40.dp))
+                    Icon(Icons.Filled.Memory, contentDescription = null, tint = palette.secondaryGlow, modifier = Modifier.size(40.dp))
                     Text(
                         "No memories saved yet.",
                         style = MaterialTheme.typography.titleMedium,
@@ -163,14 +159,14 @@ fun AiMemoryScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 items(memories, key = { it.id }) { mem ->
-                    HudGlassCard(borderColor = if (mem.isEnabled) NeonCyan else HoloBorder) {
+                    HudGlassCard(borderColor = if (mem.isEnabled) palette.primaryGlow else palette.border) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(mem.category.uppercase(), style = MaterialTheme.typography.labelSmall, color = NeonPurple)
+                                Text(mem.category.uppercase(), style = MaterialTheme.typography.labelSmall, color = palette.secondaryGlow)
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(mem.content, style = MaterialTheme.typography.bodyLarge, color = StarlightWhite)
                             }
@@ -193,7 +189,7 @@ fun AiMemoryScreen(
     if (showAddDialog) {
         AlertDialog(
             onDismissRequest = { showAddDialog = false },
-            containerColor = DeepSpace,
+            containerColor = palette.deepSurface,
             title = { Text("Add AI Memory", color = StarlightWhite) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

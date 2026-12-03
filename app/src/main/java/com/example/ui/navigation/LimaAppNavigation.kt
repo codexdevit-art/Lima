@@ -4,9 +4,11 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -85,13 +87,9 @@ import com.example.ui.screens.DeviceControlScreen
 import com.example.ui.screens.HomeHudScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.VoiceAssistantScreen
-import com.example.ui.theme.DeepSpace
-import com.example.ui.theme.HoloBorder
-import com.example.ui.theme.HoloPanelElevated
+import com.example.ui.theme.LimaThemeColors
 import com.example.ui.theme.MutedSlate
-import com.example.ui.theme.NeonCyan
 import com.example.ui.theme.StarlightWhite
-import com.example.ui.theme.VoidBlack
 import com.example.viewmodel.LimaViewModel
 
 enum class LimaDestination(
@@ -111,6 +109,7 @@ enum class LimaDestination(
 
 @Composable
 fun LimaAppNavigation(viewModel: LimaViewModel) {
+    val palette = LimaThemeColors.current
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val navController = rememberNavController()
@@ -155,7 +154,6 @@ fun LimaAppNavigation(viewModel: LimaViewModel) {
         }
     }
 
-    // Refresh telemetry & permission checks whenever user returns from Android Settings
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
@@ -194,7 +192,7 @@ fun LimaAppNavigation(viewModel: LimaViewModel) {
         val isExpandedWidth = maxWidth >= 600.dp
 
         Scaffold(
-            containerColor = VoidBlack,
+            containerColor = palette.voidBg,
             contentWindowInsets = WindowInsets.safeDrawing,
             topBar = {
                 LimaTopHudBar(
@@ -202,6 +200,7 @@ fun LimaAppNavigation(viewModel: LimaViewModel) {
                     telemetry = telemetry,
                     clockTime = clockTime,
                     isEmergencyStopped = settings.emergencyStopped,
+                    onCycleTheme = { viewModel.cycleThemePreset() },
                     onEmergencyStop = { viewModel.triggerEmergencyStop() },
                     onResumeSystem = { viewModel.resumeFromEmergencyStop() }
                 )
@@ -216,11 +215,11 @@ fun LimaAppNavigation(viewModel: LimaViewModel) {
                         LimaDestination.SETTINGS
                     )
                     Surface(
-                        color = DeepSpace.copy(alpha = 0.96f),
-                        border = BorderStroke(1.dp, HoloBorder.copy(alpha = 0.55f))
+                        color = palette.deepSurface.copy(alpha = 0.96f),
+                        border = BorderStroke(1.dp, palette.border.copy(alpha = 0.55f))
                     ) {
                         NavigationBar(
-                            containerColor = DeepSpace.copy(alpha = 0.96f),
+                            containerColor = palette.deepSurface.copy(alpha = 0.96f),
                             modifier = Modifier.navigationBarsPadding()
                         ) {
                             phoneTabs.forEach { dest ->
@@ -242,9 +241,9 @@ fun LimaAppNavigation(viewModel: LimaViewModel) {
                                         )
                                     },
                                     colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = NeonCyan,
-                                        selectedTextColor = NeonCyan,
-                                        indicatorColor = HoloPanelElevated,
+                                        selectedIconColor = palette.primaryGlow,
+                                        selectedTextColor = palette.primaryGlow,
+                                        indicatorColor = palette.panelElevated,
                                         unselectedIconColor = MutedSlate,
                                         unselectedTextColor = MutedSlate
                                     ),
@@ -263,7 +262,7 @@ fun LimaAppNavigation(viewModel: LimaViewModel) {
             ) {
                 if (isExpandedWidth) {
                     NavigationRail(
-                        containerColor = DeepSpace,
+                        containerColor = palette.deepSurface,
                         modifier = Modifier.fillMaxHeight()
                     ) {
                         LimaDestination.entries.forEach { dest ->
@@ -284,9 +283,9 @@ fun LimaAppNavigation(viewModel: LimaViewModel) {
                                     )
                                 },
                                 colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = NeonCyan,
-                                    selectedTextColor = NeonCyan,
-                                    indicatorColor = HoloPanelElevated,
+                                    selectedIconColor = palette.primaryGlow,
+                                    selectedTextColor = palette.primaryGlow,
+                                    indicatorColor = palette.panelElevated,
                                     unselectedIconColor = MutedSlate,
                                     unselectedTextColor = MutedSlate
                                 ),
@@ -300,8 +299,13 @@ fun LimaAppNavigation(viewModel: LimaViewModel) {
                     NavHost(
                         navController = navController,
                         startDestination = LimaDestination.HOME.route,
-                        enterTransition = { fadeIn(animationSpec = tween(220)) },
-                        exitTransition = { fadeOut(animationSpec = tween(180)) }
+                        enterTransition = {
+                            fadeIn(animationSpec = tween(260, easing = FastOutSlowInEasing)) +
+                                scaleIn(initialScale = 0.97f, animationSpec = tween(260, easing = FastOutSlowInEasing))
+                        },
+                        exitTransition = {
+                            fadeOut(animationSpec = tween(180, easing = FastOutSlowInEasing))
+                        }
                     ) {
                         composable(LimaDestination.HOME.route) {
                             HomeHudScreen(
@@ -397,7 +401,6 @@ fun LimaAppNavigation(viewModel: LimaViewModel) {
 
                         composable(LimaDestination.SETTINGS.route) {
                             Column(modifier = Modifier.fillMaxSize()) {
-                                // Quick link row on compact phones to jump to Apps or AI Memory
                                 if (!isExpandedWidth) {
                                     Row(
                                         modifier = Modifier
@@ -409,7 +412,7 @@ fun LimaAppNavigation(viewModel: LimaViewModel) {
                                             onClick = { navigateTo(LimaDestination.APPS.route) },
                                             modifier = Modifier.weight(1f)
                                         ) {
-                                            Icon(Icons.Filled.Apps, contentDescription = null, tint = NeonCyan)
+                                            Icon(Icons.Filled.Apps, contentDescription = null, tint = palette.primaryGlow)
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text("App Launcher", color = StarlightWhite)
                                         }
@@ -417,7 +420,7 @@ fun LimaAppNavigation(viewModel: LimaViewModel) {
                                             onClick = { navigateTo(LimaDestination.MEMORY.route) },
                                             modifier = Modifier.weight(1f)
                                         ) {
-                                            Icon(Icons.Filled.Memory, contentDescription = null, tint = NeonCyan)
+                                            Icon(Icons.Filled.Memory, contentDescription = null, tint = palette.primaryGlow)
                                             Spacer(modifier = Modifier.width(6.dp))
                                             Text("AI Memory", color = StarlightWhite)
                                         }
@@ -430,6 +433,8 @@ fun LimaAppNavigation(viewModel: LimaViewModel) {
                                     onRequestMicPermission = { showMicRationaleDialog = true },
                                     onOpenAccessibilitySettings = { viewModel.openAccessibilitySettings() },
                                     onOpenNotificationSettings = { viewModel.openNotificationListenerSettings() },
+                                    onSelectTheme = { viewModel.setThemePreset(it) },
+                                    onSaveCustomApiKey = { viewModel.setCustomGeminiApiKey(it) },
                                     onToggleTts = { viewModel.setTtsEnabled(it) },
                                     onTtsRateChange = { viewModel.setTtsRate(it) },
                                     onEmergencyStop = { viewModel.triggerEmergencyStop() },
@@ -443,7 +448,6 @@ fun LimaAppNavigation(viewModel: LimaViewModel) {
         }
     }
 
-    // Confirmation Dialog for Sensitive Actions
     pendingConfirmation?.let { pending ->
         SensitiveActionDialog(
             pending = pending,
@@ -452,11 +456,10 @@ fun LimaAppNavigation(viewModel: LimaViewModel) {
         )
     }
 
-    // Clear Microphone Permission Explanation before OS prompt
     if (showMicRationaleDialog) {
         AlertDialog(
             onDismissRequest = { showMicRationaleDialog = false },
-            containerColor = DeepSpace,
+            containerColor = palette.deepSurface,
             title = { Text("Microphone Access", color = StarlightWhite) },
             text = {
                 Text(
@@ -470,7 +473,7 @@ fun LimaAppNavigation(viewModel: LimaViewModel) {
                         showMicRationaleDialog = false
                         micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = NeonCyan, contentColor = VoidBlack)
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.primaryGlow, contentColor = palette.voidBg)
                 ) {
                     Text("Allow Microphone")
                 }

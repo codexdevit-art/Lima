@@ -8,6 +8,17 @@ enum class AssistantMood {
     EMERGENCY_STOPPED
 }
 
+enum class LimaThemePreset(
+    val displayName: String,
+    val subtitle: String
+) {
+    JARVIS_CYAN("JARVIS Cyan", "Classic Stark Arc HUD"),
+    CYBER_ROSE("Cyber Rose", "Neon Magenta Pulse"),
+    QUANTUM_EMERALD("Quantum Emerald", "Bio-Matrix Core"),
+    STARK_MARK("Stark Gold", "Titanium & Gold Armor"),
+    SOLARIS_VIOLET("Solaris Violet", "Deep Plasma Nebula")
+}
+
 enum class VoiceLanguage(
     val label: String,
     val nativeLabel: String,
@@ -88,7 +99,9 @@ data class LimaSettings(
     val ttsEnabled: Boolean = true,
     val ttsRate: Float = 1.0f,
     val memoryEnabled: Boolean = true,
-    val emergencyStopped: Boolean = false
+    val emergencyStopped: Boolean = false,
+    val themePreset: LimaThemePreset = LimaThemePreset.JARVIS_CYAN,
+    val customGeminiApiKey: String = ""
 )
 
 sealed interface AiResponseState {

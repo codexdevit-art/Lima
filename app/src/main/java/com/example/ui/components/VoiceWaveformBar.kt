@@ -2,9 +2,12 @@ package com.example.ui.components
 
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,11 +21,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.unit.dp
 import com.example.model.AssistantMood
-import com.example.ui.theme.ElectricBlue
 import com.example.ui.theme.EmergencyRed
-import com.example.ui.theme.NeonCyan
-import com.example.ui.theme.NeonPink
-import com.example.ui.theme.NeonPurple
+import com.example.ui.theme.LimaThemeColors
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -33,6 +33,15 @@ fun VoiceWaveformBar(
     amplitude: Float,
     modifier: Modifier = Modifier
 ) {
+    val palette = LimaThemeColors.current
+    val smoothAmp by animateFloatAsState(
+        targetValue = amplitude.coerceIn(0f, 1f),
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
+        label = "wave_amp"
+    )
     val transition = rememberInfiniteTransition(label = "waveform")
     val phase by transition.animateFloat(
         initialValue = 0f,
@@ -56,8 +65,8 @@ fun VoiceWaveformBar(
         val maxHalfHeight = size.height * 0.45f
 
         val energy = when (mood) {
-            AssistantMood.LISTENING -> (0.35f + amplitude * 0.65f).coerceIn(0.25f, 1f)
-            AssistantMood.SPEAKING -> (0.4f + amplitude * 0.6f).coerceIn(0.3f, 1f)
+            AssistantMood.LISTENING -> (0.35f + smoothAmp * 0.65f).coerceIn(0.25f, 1f)
+            AssistantMood.SPEAKING -> (0.4f + smoothAmp * 0.6f).coerceIn(0.3f, 1f)
             AssistantMood.THINKING -> 0.42f
             AssistantMood.EMERGENCY_STOPPED -> 0.08f
             AssistantMood.IDLE -> 0.16f
@@ -65,10 +74,10 @@ fun VoiceWaveformBar(
 
         val brush = when (mood) {
             AssistantMood.EMERGENCY_STOPPED -> Brush.horizontalGradient(listOf(EmergencyRed, EmergencyRed))
-            AssistantMood.SPEAKING -> Brush.horizontalGradient(listOf(NeonPurple, NeonPink, NeonCyan))
-            AssistantMood.LISTENING -> Brush.horizontalGradient(listOf(NeonCyan, ElectricBlue, NeonPink))
-            AssistantMood.THINKING -> Brush.horizontalGradient(listOf(ElectricBlue, NeonPurple, NeonCyan))
-            AssistantMood.IDLE -> Brush.horizontalGradient(listOf(ElectricBlue.copy(alpha = 0.6f), NeonCyan.copy(alpha = 0.6f)))
+            AssistantMood.SPEAKING -> Brush.horizontalGradient(listOf(palette.secondaryGlow, palette.tertiaryAccent, palette.primaryGlow))
+            AssistantMood.LISTENING -> Brush.horizontalGradient(listOf(palette.primaryGlow, palette.electricAccent, palette.tertiaryAccent))
+            AssistantMood.THINKING -> Brush.horizontalGradient(listOf(palette.electricAccent, palette.secondaryGlow, palette.primaryGlow))
+            AssistantMood.IDLE -> Brush.horizontalGradient(listOf(palette.electricAccent.copy(alpha = 0.6f), palette.primaryGlow.copy(alpha = 0.6f)))
         }
 
         for (i in 0 until barCount) {

@@ -45,14 +45,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.model.InstalledAppInfo
-import com.example.ui.theme.DeepSpace
-import com.example.ui.theme.HoloBorder
-import com.example.ui.theme.HoloPanel
+import com.example.ui.theme.LimaThemeColors
 import com.example.ui.theme.MutedSlate
-import com.example.ui.theme.NeonCyan
-import com.example.ui.theme.NeonPurple
 import com.example.ui.theme.StarlightWhite
-import com.example.ui.theme.VoidBlack
 
 @Composable
 fun AppLauncherScreen(
@@ -62,6 +57,7 @@ fun AppLauncherScreen(
     modifier: Modifier = Modifier
 ) {
     var searchQuery by remember { mutableStateOf("") }
+    val palette = LimaThemeColors.current
     val filtered = remember(apps, searchQuery) {
         if (searchQuery.isBlank()) apps
         else apps.filter {
@@ -73,7 +69,7 @@ fun AppLauncherScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(VoidBlack, DeepSpace, VoidBlack)))
+            .background(Brush.verticalGradient(listOf(palette.voidBg, palette.deepSurface, palette.voidBg)))
             .padding(16.dp)
     ) {
         Row(
@@ -85,7 +81,7 @@ fun AppLauncherScreen(
                 Text(
                     text = "APP LAUNCHER",
                     style = MaterialTheme.typography.headlineLarge,
-                    color = NeonCyan
+                    color = palette.primaryGlow
                 )
                 Text(
                     text = "${filtered.size} launchable applications indexed",
@@ -97,7 +93,7 @@ fun AppLauncherScreen(
                 onClick = onRefreshApps,
                 modifier = Modifier.testTag("refresh_apps_button")
             ) {
-                Icon(Icons.Filled.Refresh, contentDescription = "Refresh installed apps", tint = NeonCyan)
+                Icon(Icons.Filled.Refresh, contentDescription = "Refresh installed apps", tint = palette.primaryGlow)
             }
         }
 
@@ -106,16 +102,16 @@ fun AppLauncherScreen(
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
-            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = NeonCyan) },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = palette.primaryGlow) },
             placeholder = { Text("Filter installed apps...", color = MutedSlate) },
             singleLine = true,
             colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = NeonCyan,
-                unfocusedBorderColor = HoloBorder,
+                focusedBorderColor = palette.primaryGlow,
+                unfocusedBorderColor = palette.border,
                 focusedTextColor = StarlightWhite,
                 unfocusedTextColor = StarlightWhite,
-                focusedContainerColor = HoloPanel.copy(alpha = 0.7f),
-                unfocusedContainerColor = HoloPanel.copy(alpha = 0.4f)
+                focusedContainerColor = palette.panelBg.copy(alpha = 0.7f),
+                unfocusedContainerColor = palette.panelBg.copy(alpha = 0.4f)
             ),
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier
@@ -128,7 +124,7 @@ fun AppLauncherScreen(
         if (filtered.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Filled.Apps, contentDescription = null, tint = NeonPurple, modifier = Modifier.size(40.dp))
+                    Icon(Icons.Filled.Apps, contentDescription = null, tint = palette.secondaryGlow, modifier = Modifier.size(40.dp))
                     Spacer(modifier = Modifier.height(8.dp))
                     Text("No matching apps found.", style = MaterialTheme.typography.bodyLarge, color = MutedSlate)
                 }
@@ -147,8 +143,8 @@ fun AppLauncherScreen(
                             .clip(RoundedCornerShape(16.dp))
                             .clickable { onLaunchApp(app) },
                         shape = RoundedCornerShape(16.dp),
-                        color = HoloPanel.copy(alpha = 0.85f),
-                        border = BorderStroke(1.dp, HoloBorder)
+                        color = palette.panelBg.copy(alpha = 0.85f),
+                        border = BorderStroke(1.dp, palette.border)
                     ) {
                         Column(
                             modifier = Modifier.padding(12.dp),
@@ -160,14 +156,14 @@ fun AppLauncherScreen(
                                     .size(42.dp)
                                     .clip(CircleShape)
                                     .background(
-                                        Brush.linearGradient(listOf(NeonCyan.copy(alpha = 0.35f), NeonPurple.copy(alpha = 0.45f)))
+                                        Brush.linearGradient(listOf(palette.primaryGlow.copy(alpha = 0.35f), palette.secondaryGlow.copy(alpha = 0.45f)))
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = app.appName.take(2).uppercase(),
                                     style = MaterialTheme.typography.titleMedium,
-                                    color = NeonCyan
+                                    color = palette.primaryGlow
                                 )
                             }
                             Text(

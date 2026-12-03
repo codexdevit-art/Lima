@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.model.LimaSettings
+import com.example.model.LimaThemePreset
 import com.example.model.VoiceLanguage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -25,11 +26,16 @@ class SettingsDataStore(private val context: Context) {
         val TTS_RATE = floatPreferencesKey("tts_rate")
         val MEMORY_ENABLED = booleanPreferencesKey("memory_enabled")
         val EMERGENCY_STOPPED = booleanPreferencesKey("emergency_stopped")
+        val THEME_PRESET = stringPreferencesKey("theme_preset")
+        val CUSTOM_GEMINI_API_KEY = stringPreferencesKey("custom_gemini_api_key")
     }
 
     val settingsFlow: Flow<LimaSettings> = context.limaDataStore.data.map { prefs ->
         val langName = prefs[Keys.VOICE_LANGUAGE] ?: VoiceLanguage.AUTO.name
         val lang = runCatching { VoiceLanguage.valueOf(langName) }.getOrDefault(VoiceLanguage.AUTO)
+        val themeName = prefs[Keys.THEME_PRESET] ?: LimaThemePreset.JARVIS_CYAN.name
+        val theme = runCatching { LimaThemePreset.valueOf(themeName) }
+            .getOrDefault(LimaThemePreset.JARVIS_CYAN)
         LimaSettings(
             voiceLanguage = lang,
             continuousListening = prefs[Keys.CONTINUOUS_LISTENING] ?: false,
@@ -37,7 +43,9 @@ class SettingsDataStore(private val context: Context) {
             ttsEnabled = prefs[Keys.TTS_ENABLED] ?: true,
             ttsRate = prefs[Keys.TTS_RATE] ?: 1.0f,
             memoryEnabled = prefs[Keys.MEMORY_ENABLED] ?: true,
-            emergencyStopped = prefs[Keys.EMERGENCY_STOPPED] ?: false
+            emergencyStopped = prefs[Keys.EMERGENCY_STOPPED] ?: false,
+            themePreset = theme,
+            customGeminiApiKey = prefs[Keys.CUSTOM_GEMINI_API_KEY] ?: ""
         )
     }
 
@@ -67,5 +75,13 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setEmergencyStopped(stopped: Boolean) {
         context.limaDataStore.edit { it[Keys.EMERGENCY_STOPPED] = stopped }
+    }
+
+    suspend fun setThemePreset(preset: LimaThemePreset) {
+        context.limaDataStore.edit { it[Keys.THEME_PRESET] = preset.name }
+    }
+
+    suspend fun setCustomGeminiApiKey(apiKey: String) {
+        context.limaDataStore.edit { it[Keys.CUSTOM_GEMINI_API_KEY] = apiKey.trim() }
     }
 }

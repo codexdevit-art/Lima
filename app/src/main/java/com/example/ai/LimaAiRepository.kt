@@ -1,101 +1,55 @@
 package com.example.ai
 
 import android.util.Log
+import com.example.BuildConfig
 import com.example.data.local.AiMemoryEntity
 import com.example.data.local.ChatMessageEntity
 import com.example.model.CommandActionType
 import com.example.model.CommandPlan
 import com.example.model.VoiceLanguage
-import com.google.firebase.Firebase
-import com.google.firebase.ai.GenerativeModel
-import com.google.firebase.ai.ai
-import com.google.firebase.ai.type.Content
-import com.google.firebase.ai.type.QuotaExceededException
-import com.google.firebase.ai.type.RequestTimeoutException
-import com.google.firebase.ai.type.Schema
-import com.google.firebase.ai.type.ServerException
-import com.google.firebase.ai.type.ThinkingLevel
-import com.google.firebase.ai.type.content
-import com.google.firebase.ai.type.generationConfig
-import com.google.firebase.ai.type.thinkingConfig
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
 import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.util.concurrent.TimeUnit
 
 private const val TAG = "LimaAiRepository"
-private const val PRIMARY_TIMEOUT_MS = 25_000L
-private const val FALLBACK_TIMEOUT_MS = 35_000L
-
-private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
-private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
-private val TRANSIENT_SERVER_ERROR_PHRASES = listOf(
-    "unavailable",
-    "overloaded",
-    "high demand",
-    "resource exhausted",
-    "resource_exhausted",
-    "quota",
-    "rate limit",
-    "too many requests",
-    "deadline exceeded"
-)
+private const val GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+private const val PRIMARY_MODEL = "gemini-2.5-flash"
+private const val FALLBACK_MODEL = "gemini-2.5-flash-lite"
 
 class LimaAiRepository {
 
-    private val commandPlanSchema = Schema.obj(
-        properties = mapOf(
-            "actionType" to Schema.enumeration(
-                values = CommandActionType.entries.map { it.name },
-                description = "The Android device command or assistant action to perform, or NONE for pure conversation."
-            ),
-            "target" to Schema.string(
-                description = "Target app name, UI element label, or setting name if applicable.",
-                nullable = true
-            ),
-            "query" to Schema.string(
-                description = "Search query (e.g. for YouTube) if applicable.",
-                nullable = true
-            ),
-            "textInput" to Schema.string(
-                description = "Text to type into a UI field if applicable.",
-                nullable = true
-            ),
-            "directionOrMode" to Schema.string(
-                description = "Direction/mode such as up, down, mute, max, on, off, play, pause, next, previous.",
-                nullable = true
-            ),
-            "requiresConfirmation" to Schema.boolean(
-                description = "True if the request involves sensitive actions like sending messages, deleting files, purchases, or calls."
-            ),
-            "confirmationPrompt" to Schema.string(
-                description = "Human-readable confirmation question when requiresConfirmation is true.",
-                nullable = true
-            ),
-            "spokenReply" to Schema.string(
-                description = "Natural, concise response in the user's language (Bengali, Hindi, or English)."
-            ),
-            "replyLanguageTag" to Schema.string(
-                description = "BCP-47 language tag for TTS matching spokenReply: bn-BD, hi-IN, or en-US."
-            ),
-            "memoryToSave" to Schema.string(
-                description = "Short personal preference or fact to remember if the user explicitly asked to remember something, else empty.",
-                nullable = true
-            )
-        ),
-        optionalProperties = listOf(
-            "target",
-            "query",
-            "textInput",
-            "directionOrMode",
-            "confirmationPrompt",
-            "memoryToSave"
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(45, TimeUnit.SECONDS)
+        .writeTimeout(20, TimeUnit.SECONDS)
+        .build()
+
+    private fun resolveApiKey(customKey: String): String {
+        val cleanedCustom = customKey.trim()
+        if (cleanedCustom.isNotEmpty()) return cleanedCustom
+
+        val buildKey = BuildConfig.GEMINI_API_KEY.trim()
+        if (buildKey.isNotEmpty() && buildKey != "MY_GEMINI_API_KEY") {
+            return buildKey
+        }
+        throw IllegalStateException(
+            "Gemini API key not configured. Add GEMINI_API_KEY in AI Studio Secrets or enter your key in Settings > AI Engine."
         )
-    )
+    }
 
     private fun buildSystemInstructionText(
         memories: List<AiMemoryEntity>,
@@ -120,7 +74,7 @@ SAFETY & HONESTY RULES:
 1. Never claim an action succeeded if it is unsupported or requires confirmation.
 2. For sensitive actions (sending messages/emails, deleting files/data, making purchases, placing calls, changing security settings), set actionType=SENSITIVE_CONFIRMATION and requiresConfirmation=true with a clear confirmationPrompt.
 3. Never attempt to bypass lock screens, permission dialogs, passwords, or banking security; if asked, set actionType=UNSUPPORTED and politely explain why.
-4. Keep spokenReply concise, intelligent, and helpful, matching the user's language (Bengali script for Bengali/Banglish or natural romanized if clearer—prefer Bengali script when user uses Bengali, Hindi Devanagari/natural Hindi for Hindi, English for English).
+4. Keep spokenReply concise, intelligent, and helpful, matching the user's language (Bengali script for Bengali/Banglish, Hindi Devanagari/natural Hindi for Hindi, English for English).
 5. Map device commands cleanly:
    - "YouTube kholo" / "open YouTube" -> OPEN_YOUTUBE
    - "YouTube par X search karo" / "search X on YouTube" -> SEARCH_YOUTUBE with query="X"
@@ -145,72 +99,107 @@ SAFETY & HONESTY RULES:
         """.trimIndent()
     }
 
-    private fun createCommandModel(
-        modelName: String,
-        level: ThinkingLevel,
-        systemInstructionText: String
-    ): GenerativeModel = Firebase.ai.generativeModel(
-        modelName = modelName,
-        generationConfig = generationConfig {
-            responseMimeType = "application/json"
-            responseSchema = commandPlanSchema
-            maxOutputTokens = 4096
-            thinkingConfig = thinkingConfig {
-                thinkingLevel = level
-            }
-        },
-        systemInstruction = content { text(systemInstructionText) }
-    )
-
-    private fun createChatModel(
-        modelName: String,
-        level: ThinkingLevel,
-        systemInstructionText: String
-    ): GenerativeModel = Firebase.ai.generativeModel(
-        modelName = modelName,
-        generationConfig = generationConfig {
-            maxOutputTokens = 4096
-            thinkingConfig = thinkingConfig {
-                thinkingLevel = level
-            }
-        },
-        systemInstruction = content { text(systemInstructionText) }
-    )
-
-    private fun isTransientAiFailure(e: Exception): Boolean {
-        if (e is RequestTimeoutException || e is QuotaExceededException) {
-            return true
+    private fun buildCommandResponseSchemaJson(): JSONObject {
+        val actionEnum = JSONArray(CommandActionType.entries.map { it.name })
+        val properties = JSONObject().apply {
+            put("actionType", JSONObject().apply {
+                put("type", "STRING")
+                put("enum", actionEnum)
+                put("description", "Android command or NONE for conversation")
+            })
+            put("target", JSONObject().apply { put("type", "STRING"); put("nullable", true) })
+            put("query", JSONObject().apply { put("type", "STRING"); put("nullable", true) })
+            put("textInput", JSONObject().apply { put("type", "STRING"); put("nullable", true) })
+            put("directionOrMode", JSONObject().apply { put("type", "STRING"); put("nullable", true) })
+            put("requiresConfirmation", JSONObject().apply { put("type", "BOOLEAN") })
+            put("confirmationPrompt", JSONObject().apply { put("type", "STRING"); put("nullable", true) })
+            put("spokenReply", JSONObject().apply { put("type", "STRING") })
+            put("replyLanguageTag", JSONObject().apply { put("type", "STRING") })
+            put("memoryToSave", JSONObject().apply { put("type", "STRING"); put("nullable", true) })
         }
-        if (e is ServerException) {
-            val message = e.message.orEmpty().lowercase()
-            if ("app check" in message || NON_TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message)) {
-                return false
-            }
-            return TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message) ||
-                TRANSIENT_SERVER_ERROR_PHRASES.any { it in message }
+        val required = JSONArray(listOf("actionType", "requiresConfirmation", "spokenReply", "replyLanguageTag"))
+        return JSONObject().apply {
+            put("type", "OBJECT")
+            put("properties", properties)
+            put("required", required)
         }
-        return false
     }
 
-    private suspend fun <T> runWithFallback(
-        primary: GenerativeModel,
-        fallback: GenerativeModel,
-        block: suspend (GenerativeModel) -> T
-    ): T {
-        try {
-            return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
-        } catch (e: TimeoutCancellationException) {
-            currentCoroutineContext().ensureActive()
-            Log.w(TAG, "Primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; falling back", e)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            if (!isTransientAiFailure(e)) {
-                throw e
-            }
-            Log.w(TAG, "Primary model hit transient failure; falling back", e)
+    private fun buildRequestBody(
+        userInput: String,
+        recentHistory: List<ChatMessageEntity>,
+        systemInstruction: String,
+        structuredCommand: Boolean
+    ): String {
+        val contents = JSONArray()
+        for (msg in recentHistory) {
+            contents.put(JSONObject().apply {
+                put("role", if (msg.isUser) "user" else "model")
+                put("parts", JSONArray().put(JSONObject().put("text", msg.text)))
+            })
         }
-        return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
+        contents.put(JSONObject().apply {
+            put("role", "user")
+            put("parts", JSONArray().put(JSONObject().put("text", userInput)))
+        })
+
+        val generationConfig = JSONObject().apply {
+            put("maxOutputTokens", 4096)
+            if (structuredCommand) {
+                put("responseMimeType", "application/json")
+                put("responseSchema", buildCommandResponseSchemaJson())
+            }
+        }
+
+        return JSONObject().apply {
+            put("systemInstruction", JSONObject().apply {
+                put("parts", JSONArray().put(JSONObject().put("text", systemInstruction)))
+            })
+            put("contents", contents)
+            put("generationConfig", generationConfig)
+        }.toString()
+    }
+
+    private fun isTransientHttpCode(code: Int): Boolean = code == 429 || code == 503 || code == 504
+
+    private fun executeUnaryWithFallback(apiKey: String, payloadJson: String): String {
+        val models = listOf(PRIMARY_MODEL, FALLBACK_MODEL)
+        var lastError: Exception? = null
+        for ((index, model) in models.withIndex()) {
+            val url = "$GEMINI_BASE_URL/$model:generateContent"
+            val request = Request.Builder()
+                .url(url)
+                .addHeader("x-goog-api-key", apiKey)
+                .post(payloadJson.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+            try {
+                client.newCall(request).execute().use { response ->
+                    val raw = response.body?.string().orEmpty()
+                    if (!response.isSuccessful) {
+                        val msg = parseApiErrorMessage(raw, response.code)
+                        if (isTransientHttpCode(response.code) && index == 0) {
+                            Log.w(TAG, "Primary model $model failed transiently (${response.code}); falling back")
+                            lastError = IllegalStateException(msg)
+                            return@use
+                        }
+                        throw IllegalStateException(msg)
+                    }
+                    val text = extractTextFromCandidateJson(raw)
+                    if (text.isNotBlank()) return text
+                    throw IllegalStateException("Gemini returned an empty response.")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lastError = e
+                if (index == 0 && e !is IllegalStateException) {
+                    Log.w(TAG, "Primary model $model network failure; trying fallback", e)
+                } else if (index == models.lastIndex || (e is IllegalStateException && !e.message.orEmpty().contains("429") && !e.message.orEmpty().contains("503"))) {
+                    throw e
+                }
+            }
+        }
+        throw lastError ?: IllegalStateException("Gemini API request failed.")
     }
 
     suspend fun interpretCommand(
@@ -218,42 +207,25 @@ SAFETY & HONESTY RULES:
         recentHistory: List<ChatMessageEntity>,
         memories: List<AiMemoryEntity>,
         preferredLanguage: VoiceLanguage,
-        accessibilityEnabled: Boolean
-    ): CommandPlan {
+        accessibilityEnabled: Boolean,
+        customApiKey: String
+    ): CommandPlan = withContext(Dispatchers.IO) {
+        val apiKey = resolveApiKey(customApiKey)
         val sysText = buildSystemInstructionText(memories, preferredLanguage, accessibilityEnabled)
-        val primary by lazy {
-            createCommandModel("gemini-4-hydrogen", ThinkingLevel.LOW, sysText)
-        }
-        val fallback by lazy {
-            createCommandModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL, sysText)
-        }
+        val payload = buildRequestBody(
+            userInput = userInput,
+            recentHistory = recentHistory.takeLast(8),
+            systemInstruction = sysText,
+            structuredCommand = true
+        )
 
-        val historyContents: List<Content> = recentHistory.takeLast(8).map { msg ->
-            content(if (msg.isUser) "user" else "model") { text(msg.text) }
-        }
-
-        val jsonString = runWithFallback(primary, fallback) { model ->
-            val chat = model.startChat(history = historyContents)
-            val buffer = StringBuilder()
-            chat.sendMessageStream(userInput).collect { chunk ->
-                val delta = chunk.text
-                if (!delta.isNullOrEmpty()) {
-                    buffer.append(delta)
-                }
-            }
-            buffer.toString()
-        }
-
-        if (jsonString.isBlank()) {
-            throw IllegalStateException("LIMA AI returned an empty command response.")
-        }
-
+        val jsonString = executeUnaryWithFallback(apiKey, payload)
         val json = JSONObject(jsonString)
         val actionStr = json.optString("actionType", CommandActionType.NONE.name)
         val actionType = runCatching { CommandActionType.valueOf(actionStr) }
             .getOrDefault(CommandActionType.NONE)
 
-        return CommandPlan(
+        CommandPlan(
             actionType = actionType,
             target = json.optString("target", ""),
             query = json.optString("query", ""),
@@ -271,8 +243,10 @@ SAFETY & HONESTY RULES:
         userInput: String,
         recentHistory: List<ChatMessageEntity>,
         memories: List<AiMemoryEntity>,
-        preferredLanguage: VoiceLanguage
+        preferredLanguage: VoiceLanguage,
+        customApiKey: String
     ): Flow<String> = flow {
+        val apiKey = resolveApiKey(customApiKey)
         val memoryBlock = if (memories.isEmpty()) "None" else memories.joinToString("; ") { it.content }
         val sysText = """
 You are LIMA AI, a brilliant, futuristic JARVIS-inspired Android companion.
@@ -282,32 +256,109 @@ Remembered context: $memoryBlock.
 Be concise, insightful, and honest about Android security boundaries.
         """.trimIndent()
 
-        val primary by lazy {
-            createChatModel("gemini-4-hydrogen", ThinkingLevel.LOW, sysText)
-        }
-        val fallback by lazy {
-            createChatModel("gemini-3.5-flash-lite", ThinkingLevel.MINIMAL, sysText)
-        }
+        val payload = buildRequestBody(
+            userInput = userInput,
+            recentHistory = recentHistory.takeLast(12),
+            systemInstruction = sysText,
+            structuredCommand = false
+        )
 
-        val historyContents: List<Content> = recentHistory.takeLast(12).map { msg ->
-            content(if (msg.isUser) "user" else "model") { text(msg.text) }
-        }
+        val models = listOf(PRIMARY_MODEL, FALLBACK_MODEL)
+        var succeeded = false
+        var lastException: Exception? = null
 
-        val fullReply = runWithFallback(primary, fallback) { model ->
-            val chat = model.startChat(history = historyContents)
-            val buffer = StringBuilder()
-            chat.sendMessageStream(userInput).collect { chunk ->
-                val delta = chunk.text
-                if (!delta.isNullOrEmpty()) {
-                    buffer.append(delta)
-                    emit(buffer.toString())
+        for ((idx, model) in models.withIndex()) {
+            val url = "$GEMINI_BASE_URL/$model:streamGenerateContent?alt=sse"
+            val request = Request.Builder()
+                .url(url)
+                .addHeader("x-goog-api-key", apiKey)
+                .post(payload.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+
+            try {
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        val errBody = response.body?.string().orEmpty()
+                        val msg = parseApiErrorMessage(errBody, response.code)
+                        if (isTransientHttpCode(response.code) && idx == 0) {
+                            lastException = IllegalStateException(msg)
+                            return@use
+                        }
+                        throw IllegalStateException(msg)
+                    }
+
+                    val body = response.body ?: throw IllegalStateException("Empty stream body from Gemini.")
+                    val buffer = StringBuilder()
+                    BufferedReader(InputStreamReader(body.byteStream(), Charsets.UTF_8)).use { reader ->
+                        var line: String?
+                        while (reader.readLine().also { line = it } != null) {
+                            currentCoroutineContext().ensureActive()
+                            val trimmed = line?.trim().orEmpty()
+                            if (trimmed.startsWith("data:")) {
+                                val dataPayload = trimmed.removePrefix("data:").trim()
+                                if (dataPayload.isNotEmpty() && dataPayload != "[DONE]") {
+                                    val delta = extractTextFromCandidateJson(dataPayload)
+                                    if (delta.isNotEmpty()) {
+                                        buffer.append(delta)
+                                        emit(buffer.toString())
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    if (buffer.isBlank()) {
+                        throw IllegalStateException("Gemini stream returned no text.")
+                    }
+                    succeeded = true
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                lastException = e
+                if (idx == models.lastIndex || (e is IllegalStateException && !isTransientMessage(e.message))) {
+                    throw e
                 }
             }
-            buffer.toString()
+
+            if (succeeded) break
         }
 
-        if (fullReply.isBlank()) {
-            throw IllegalStateException("Model returned an empty response.")
+        if (!succeeded) {
+            throw lastException ?: IllegalStateException("Gemini streaming failed.")
         }
+    }.flowOn(Dispatchers.IO)
+
+    private fun isTransientMessage(message: String?): Boolean {
+        val m = message.orEmpty()
+        return "429" in m || "503" in m || "504" in m
+    }
+
+    private fun parseApiErrorMessage(rawBody: String, code: Int): String {
+        val parsed = runCatching {
+            JSONObject(rawBody).optJSONObject("error")?.optString("message")
+        }.getOrNull()
+        return if (!parsed.isNullOrBlank()) {
+            "Gemini API ($code): $parsed"
+        } else {
+            "Gemini API request failed with HTTP $code."
+        }
+    }
+
+    private fun extractTextFromCandidateJson(rawJson: String): String {
+        return runCatching {
+            val root = JSONObject(rawJson)
+            val candidates = root.optJSONArray("candidates") ?: return@runCatching ""
+            if (candidates.length() == 0) return@runCatching ""
+            val parts = candidates.getJSONObject(0)
+                .optJSONObject("content")
+                ?.optJSONArray("parts") ?: return@runCatching ""
+            buildString {
+                for (i in 0 until parts.length()) {
+                    val t = parts.getJSONObject(i).optString("text", "")
+                    if (t.isNotEmpty()) append(t)
+                }
+            }
+        }.getOrDefault("")
     }
 }
