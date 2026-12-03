@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">LIMA AI</string>
+    <string name="accessibility_service_label">LIMA AI Device Automation</string>
+    <string name="accessibility_service_description">Allows LIMA AI to perform explicitly authorized screen navigation, scrolling, tapping, text input, and reading visible non-sensitive text when requested by you. Password fields, lock screens, and sensitive confirmations are never automated without your approval. You can disable this service anytime in Android Settings or via LIMA Emergency Stop.</string>
+    <string name="notification_listener_label">LIMA AI Notification Bridge</string>
+    <string name="emergency_stop">EMERGENCY STOP</string>
+    <string name="nav_home">Core</string>
+    <string name="nav_voice">Voice</string>
+    <string name="nav_chat">AI Chat</string>
+    <string name="nav_control">Control</string>
+    <string name="nav_apps">Apps</string>
+    <string name="nav_memory">Memory</string>
+    <string name="nav_settings">Settings</string>
+    <string name="voice_permission_rationale">LIMA AI needs microphone access only while you actively use Voice Assistant or Continuous Mode. Audio is never recorded secretly.</string>
+    <string name="accessibility_explanation">Accessibility Service lets LIMA AI scroll pages, tap buttons, type into fields, press Home, and read screen text when you ask. You can turn it off anytime.</string>
+    <string name="notification_explanation">Notification Access is optional and lets LIMA AI summarize active notifications only when you enable it in Android Settings.</string>
+</resources>
